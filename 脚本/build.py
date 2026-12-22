@@ -10,24 +10,34 @@ from geo import Geometry
 import blocks
 
 shots=[
-    ('穿楼地铁',(-1.2,-34.2,16.1),(-4.9,4,21.5),60),
-    ('全区鸟瞰',(39,-218,215),(0,4,15),42),
-    ('佛前桥',(59,-39,24.8),(31,-19,11.4),62),
-    ('少年宫',(-44,-57,22),(-46,3,22),43),
-    ('象滑梯',(-8,-78,14),(-14,-45,16),54),
-    ('立体街巷',(10,-29,14.2),(-16,1,16.6),58),
-    ('机床厂',(-47,1,68),(-65,50,24),61),
-    ('校园',(-36,-107,54),(-60,-51,8),48),
-    ('游乐宫',(67,-35,17.5),(74,0,18),66),
-    ('穿城高架',(72,16,91),(16,46,34),50),
-    ('佛前桥全景',(36,-46,64),(31,-26,6),58)
+    ('中街',(62,-46,47),(5,-22,18),64),
+    ('全城鸟瞰',(166,-507,352),(0,-23,-16),53),
+    ('佛前桥',(47,-51,18),(29,-11,18.5),53),
+    ('放学路',(-81,-38,19),(-21,-41,1),68),
+    ('象滑梯',(-8,-98,16.5),(-14,-66,17),53),
+    ('穿楼地铁',(4,-40,23),(-12,9,25),56),
+    ('百步梯',(73.8,-117.45,3.35),(63,-121.5,-9.6),73),
+    ('子弟校',(-30,-102,42),(-59,-72,27.5),53),
+    ('游乐宫',(66,-41,32),(76,3,33),60),
+    ('机床厂',(-34,-7,81),(-70,54,37),55),
+    ('东街',(7,-48,39),(31,-12,19),68),
+    ('街区俯视',(18,-134,352),(-5,0,6),51),
+    ('佛前桥全景',(35,-59,104),(32,-41,6),53),
+    ('下层街市',(10,-42,-4),(-43,-35,2),76),
+    ('少年宫',(-66,-49,33),(-44,1,25),51),
+    ('高层街坊',(-8,-35,69),(4,35,69),63),
+    ('梯下回望',(78,-136,-12),(62,-120,-16),82),
+    ('老校门',(-62,-86,24.7),(-74,-66,24),80),
+    ('北岭天井',(-53,26,66),(-5,29,16),65),
+    ('穿城高架',(81,67,66),(8,68,58),51)
 ]
 def lights_and_cameras():
     sc=bpy.context.scene
     sc.render.engine='CYCLES';sc.cycles.samples=8;sc.cycles.use_denoising=True;sc.cycles.max_bounces=2
     sc.render.resolution_x=1280;sc.render.resolution_y=800;sc.render.resolution_percentage=100
     sc.render.film_transparent=False
-    sc.world=bpy.data.worlds.new('晴朗的午后');sc.world.use_nodes=True
+    sc.world=bpy.data.worlds.new('晴朗的午后')
+    if not sc.world.node_tree:sc.world.use_nodes=True
     w=sc.world.node_tree; bg=w.nodes.get('Background')
     bg.inputs[0].default_value=(.5,.66,.93,1);bg.inputs[1].default_value=.63
     mix=w.nodes.new('ShaderNodeMixShader');path=w.nodes.new('ShaderNodeLightPath');sky=w.nodes.new('ShaderNodeBackground')
@@ -35,14 +45,14 @@ def lights_and_cameras():
     w.links.new(path.outputs['Is Camera Ray'],mix.inputs[0]);w.links.new(bg.outputs[0],mix.inputs[1]);w.links.new(sky.outputs[0],mix.inputs[2]);w.links.new(mix.outputs[0],w.nodes.get('World Output').inputs[0])
     ld=bpy.data.lights.new('十七时 · 斜阳','SUN');ld.energy=4.4;ld.color=(1,.81,.59);ld.angle=.055
     group=bpy.data.collections.new('00 观察机位与阳光');sc.collection.children.link(group)
-    sun=bpy.data.objects.new(ld.name,ld);group.objects.link(sun);sun.location=(-44,-54,65);sun.rotation_euler=Vector((.55,.78,-.52)).to_track_quat('-Z','Y').to_euler()
+    sun=bpy.data.objects.new(ld.name,ld);group.objects.link(sun);sun.location=(-44,-54,65);sun.rotation_euler=Vector((.46,.78,-.685)).to_track_quat('-Z','Y').to_euler()
     for i,(title,pos,look,angle) in enumerate(shots):
         name=f'{i+1:02d} · {title}'
         data=bpy.data.cameras.new(name);obj=bpy.data.objects.new(name,data);group.objects.link(obj)
         obj.location=pos;obj.rotation_euler=(Vector(look)-Vector(pos)).to_track_quat('-Z','Y').to_euler()
         data.sensor_fit='VERTICAL';data.sensor_height=24;data.lens=12/math.tan(math.radians(angle*.5))
         data.clip_end=1000;data.display_size=.8
-        if i==1:sc.camera=obj
+        if i==0:sc.camera=obj
     for screen in bpy.data.screens:
         for area in screen.areas:
             if area.type=='VIEW_3D':

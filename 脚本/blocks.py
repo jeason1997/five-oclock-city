@@ -41,7 +41,11 @@ def build(g):
                     win=pitch*(.71 if style!=1 else .91)
                     facade(u,.012,z,win,.105,1.57,col)
                     if not front or side==3:continue
-                    facade(u,.075,z,.066,.08,1.6,'#867569')
+                    facade(u,.088,z,.095,.085,1.6,'#998879')
+                    facade(u,.094,z+.39,win,.086,.098,'#918379')
+                    if not side and style==1 and j>1 and i%3==2:
+                        facade(u,.36,z-.78,win+.18,.91,.21,ivory)
+                        facade(u,.77,z-.49,win+.17,.076,.58,c)
                     if style!=1 and not side:
                         facade(u,.13,z-.84,win+.28,.32,.12,cream)
                     if style in (0,3) and i%3==0 and j>0:
@@ -148,7 +152,7 @@ def build(g):
         for j in range(4):
             def at(q):return (x0+(x1-x0)*q,y0+(y1-y0)*q-.23*j,z0+(z1-z0)*q-.22*j-(2.6+j*.2)*4*q*(1-q))
             for i in range(14):line(at(i/14),at((i+1)/14),.04,'#262533',5)
-    for x,y,z in [(3,18,37.4),(52,10,46)]:
+    for x,y,z in [(4.8,17,79),(52,10,46)]:
         group('10 连廊与管线','信号塔 '+str(x))
         def node(j,k):
             a=tau*j/3;return (x+(1.51-.16*k)*cos(a),y+(1.51-.16*k)*sin(a),z+k*2.35)
@@ -159,7 +163,10 @@ def build(g):
                 line(node(j,k),node(j+1,k+1),.058,steel)
                 line(node(j,k),node(j+1,k),.075,col)
             g.sphere(node(j,8),(.16,.16,.24),'#FF2410*5',8,5)
-    import industry,school,fun,depot,streets
-    for area in (industry,school,fun,depot):
+    import industry,school,fun,depot,streets,heights,cliff
+    for area,off in ((industry,(0,12,17.1)),(school,(0,-20,8.55)),(fun,(0,0,11.4)),(depot,(0,-20,0)),(cliff,(0,-19,0))):
+        g.offset=off
         area.build(g)
+    g.offset=(0,0,0)
     streets.build(g,building,shop,blade)
+    heights.build(g)

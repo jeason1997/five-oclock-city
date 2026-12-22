@@ -110,7 +110,7 @@ def build(g):
         rx,ry,cy = section
         rows.append([p(rx*sin(u),_front_y(rx*sin(u),z,section) if cos(u)>0 else cy-ry*cos(u),z)
                      for u in angles])
-    grid(rows, '#C59D86', ends=True)
+    grid(rows, '#AC9984', ends=True)
 
     # 各层嵌在面部曲面上，目光以窄条分段蓝光模拟旧点阵屏。
     def inlay(side, x0, x1, curve, width, color, depth, steps=42, height_shift=0):
@@ -128,12 +128,12 @@ def build(g):
               '#504440',.052)
         inlay(side,.99,6.24,_lash,lambda t:.04+.83*sin(t*pi)**.47,'#423637',.048)
         inlay(side,1.08,6.11,_lash,lambda t:.012+.15*sin(t*pi),
-              '#A67860',.042,height_shift=.50)
+              '#837565',.042,height_shift=.50)
         inlay(side,.32,1.35,lambda x:11.50+.16*sin(pi*(x-.32)/1.03),
               lambda t:.014+.18*sin(t*pi),'#704D42',.071,steps=18)
         inlay(side,0,2.18,_lip,lambda t:.012+.087*(1-t*t),'#704439',.08)
-        inlay(side,0,2.10,_lip,lambda t:.018+.20*(1-t*t),'#AC7461',.06,height_shift=.22)
-        inlay(side,0,1.72,_lip,lambda t:.02+.20*(1-t*t),'#B47764',.07,height_shift=-.29)
+        inlay(side,0,2.10,_lip,lambda t:.018+.20*(1-t*t),'#926F5B',.06,height_shift=.22)
+        inlay(side,0,1.72,_lip,lambda t:.02+.20*(1-t*t),'#916F58',.07,height_shift=-.29)
     g.group('02 佛像','蓝光眼睑')
     palette = ['#0C39FF*2.3','#1046FF*2.4','#096BFF*2.4','#15B6FF*2.5','#05D9FF*2.9']
     for side in (-1,1):
@@ -159,7 +159,7 @@ def build(g):
                 Y = d + .55*_bell((h+.72)/.28)
                 row.append(p(side*(8.00+.74*X+.67*Y), -.76+.67*X-.74*Y,14.02+6.52*h))
             rows.append(row)
-        grid(rows,'#BC9278',True,side<0,True)
+        grid(rows,'#A18B77',True,side<0,True)
 
     # 每个螺发凸起用同心环调制出一条螺旋棱。环数随头顶纬度递减。
     g.group('02 佛像','青黑发冠')

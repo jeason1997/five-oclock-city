@@ -30,9 +30,12 @@ def screenshots():
             '--enable-unsafe-swiftshader', '--use-angle=swiftshader',
             '--disable-background-networking', '--disable-gpu-shader-disk-cache'])
         page = browser.new_page(viewport={'width': 1180, 'height': 750})
-        page.goto((ROOT / '街区漫游.html').as_uri())
+        page.goto((ROOT / '街区漫游.html').as_uri()+'?view=2')
         page.wait_for_selector('#mark')
-        for key, name in [('l', '地标'), ('b', '全桥'), ('6', '街巷')]:
+        for key, name in [('l', '地标'), ('b', '全桥'), ('6', '街巷'), ('4', '下城'), ('8', '子弟校'), ('1','上城')]:
+            if key=='6':
+                page.keyboard.press('h')
+                page.wait_for_timeout(2300)
             page.keyboard.press(key)
             page.wait_for_timeout(550)
             page.screenshot(path=PREVIEW / (name + '.png'))
@@ -41,7 +44,7 @@ def screenshots():
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--shots', action='store_true', help='额外导出鸟瞰、桥和街巷截图')
+    parser.add_argument('--shots', action='store_true', help='额外导出全景、街巷和子弟学校等六张截图')
     args = parser.parse_args()
     for path in (CACHE, PREVIEW):
         path.mkdir(exist_ok=True)

@@ -1,6 +1,6 @@
 // 晴日下午五点。所有网格共用一个顶点缓冲，日光深度图只生成一次。
 async function setup(canvas) {
-  const gl = canvas.getContext('webgl2', {alpha:false, antialias:true, powerPreference:'high-performance'});
+  const gl = canvas.getContext('webgl2', {alpha:false, antialias:false, powerPreference:'high-performance'});
   if (!gl) throw new Error('浏览器无法启用 WebGL 2，请开启硬件加速。');
   const dot = (a,b) => a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
   const unit = v => {const d = Math.hypot(...v)||1; return v.map(x=>x/d);};
@@ -51,7 +51,7 @@ async function setup(canvas) {
     out vec4 outColor;
     void main(){
       float t=pow(clamp(elevation,0.,1.),.64);
-      outColor=vec4(mix(vec3(.57,.765,.947),vec3(.095,.31,.647),t),1.);
+      outColor=vec4(mix(vec3(.57,.765,.947),vec3(.095,.31,.647),t),0.);
     }
   `);
   const city=program(`
@@ -78,30 +78,48 @@ async function setup(canvas) {
     float visibility(vec3 n,float lambert){
       vec3 shifted=worldPos+n*texel.y*(.30+1.20*(1.-lambert));
       vec3 p=(light*vec4(shifted,1.)).xyz*.5+.5;
-      if(any(lessThan(p,vec3(0.))) || any(greaterThan(p,vec3(1.)))) return 1.;
+      float rim=smoothstep(.44,.498,max(abs(p.x-.5),abs(p.y-.5)));
+      if(rim>=1.) return .34;
       p.z-=.000025;
       vec2 s=texel.x*vec2(.76,.39);
-      return .25*(texture(shadowMap,p+vec3(s,0.)) + texture(shadowMap,p-vec3(s,0.))
+      float lit=.25*(texture(shadowMap,p+vec3(s,0.)) + texture(shadowMap,p-vec3(s,0.))
           +texture(shadowMap,p+vec3(-s.y,s.x,0.))+texture(shadowMap,p+vec3(s.y,-s.x,0.)));
+      return mix(lit,.34,rim);
+    }
+    // 两层固定在世界坐标的褪色与水渍，远离观察点时压低高频成分。
+    float mottling(vec3 p){
+      vec3 f=fract(p); f=f*f*(3.-2.*f);
+      vec3 q=floor(p);
+      vec4 h=vec4(dot(q,vec3(1.,59.,113.)))+vec4(0.,1.,59.,60.);
+      vec4 a=fract(h*.1031),b=fract((h+113.)*.1031);
+      a*=a+33.33;b*=b+33.33;
+      vec4 t=mix(fract(a*(a+a)),fract(b*(b+b)),f.z);
+      vec2 s=mix(t.xz,t.yw,f.x);
+      return mix(s.x,s.y,f.y)-.5;
     }
     void main(){
       vec3 fallback=cross(dFdx(worldPos),dFdy(worldPos));
       vec3 n=normalize(dot(nrm,nrm)>.01?nrm:fallback);
       vec3 v=normalize(eye-worldPos);
       if(dot(n,v)<0.) n=-n;
-      float h=smoothstep(-4.,49.,worldPos.z);
+      float low=smoothstep(-106.,14.,worldPos.z);
+      float h=smoothstep(-10.,89.,worldPos.z);
       float skyWeight=n.z*.5+.5;
-      vec3 ambient=mix(vec3(.285,.248,.222),vec3(.54,.69,.90),skyWeight)*mix(.70,1.,h);
-      ambient*=1.+.10*n.y-.06*n.x;
+      vec3 ambient=mix(vec3(.19,.169,.158),vec3(.49,.655,.90),skyWeight);
+      ambient*=vec3(.90,.96,1.)*(.16+.57*low+.27*h)*(1.+.13*n.y-.083*n.x);
       float incidence=max(dot(n,sun),0.);
       float shade=incidence>.001?visibility(n,incidence):0.;
-      vec3 direct=vec3(1.34,1.055,.737)*incidence*shade;
+      vec3 direct=vec3(1.48,1.134,.758)*incidence*shade*mix(.09,1.,low);
       vec3 reflectance=pow(max(paint.rgb,vec3(0.)),vec3(2.2));
-      vec3 color=reflectance*(ambient+direct+paint.a*7.96875);
+      float fine=1.-smoothstep(.21,.85,length(fwidth(worldPos)));
+      float patina=.245*mottling(worldPos*vec3(.33,.33,.19))
+                  +.205*fine*mottling(worldPos*vec3(2.4,2.4,.57));
+      vec3 color=reflectance*((ambient+direct)*(1.+patina)+paint.a*7.96875);
       // 保留乳白墙面受光时的色阶，避免高光整片截白。
       vec3 over=max(color-vec3(.66),vec3(0.));
       color=min(color,vec3(.66))+.34*over/(over+.34);
-      outColor=vec4(pow(max(color,vec3(0.)),vec3(1./2.2)),1.);
+      float amount=mix(1.,.48,incidence*shade)*(1.-smoothstep(0.,.075,paint.a));
+      outColor=vec4(pow(max(color,vec3(0.)),vec3(1./2.2)),amount);
     }
   `);
   async function upload(){
@@ -133,10 +151,11 @@ async function setup(canvas) {
     gl.vertexAttribPointer(idx,num,type,norm,20,off);
   }
   const compact=matchMedia('(pointer: coarse)').matches;
-  const sun=unit([-.55,-.78,.52]);
-  const center=[0,4,48];
+  const sun=unit([-.46,-.78,.685]);
+  const center=[0,0,21];
   const axes=basis(times(sun,-1));
-  const extent=axes.map(v=>dot(v.map(Math.abs),[105,82,49])+2);
+  // 深度轴包含外围高层的遮挡，投影面在核心区保留精度。
+  const extent=axes.map((v,i)=>dot(v.map(Math.abs),i===2?[175,155,151]:[132,113,109])+3);
   const light=matrix(center,...axes.map((v,i)=>times(v,1/extent[i])),[0,0,0],0,1);
   const fb=gl.createFramebuffer();
   gl.bindFramebuffer(gl.FRAMEBUFFER,fb);
@@ -172,17 +191,125 @@ async function setup(canvas) {
   gl.uniform3fv(city.loc.sun,sun);
   gl.uniform2f(city.loc.texel,1/size,2*Math.max(extent[0],extent[1])/size);
   gl.uniform1i(city.loc.shadowMap,0);
+  // 一次场景绘制保留颜色、受遮蔽权重与深度。只在视口变化时重建附件。
+  const composite=program(`
+    void main(){
+      vec2 xy=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);
+      gl_Position=vec4(xy,0.,1.);
+    }`,`
+    uniform highp sampler2D imageMap;
+    uniform highp sampler2D rangeMap;
+    uniform vec2 viewport, planes;
+    uniform float pixelScale;
+    out vec4 outColor;
+    vec3 pointAt(vec2 pixel){
+      float d=texture(rangeMap,pixel/viewport).r;
+      float z=planes.x/(1.-d*(1.-planes.x/planes.y));
+      return vec3((pixel-viewport*.5)*pixelScale,1.)*z;
+    }
+    // 避开轮廓两侧的深度跳变，以同一墙面上相邻点的差分重建法线。
+    vec3 slope(vec2 pixel,vec3 p,vec2 stepXY){
+      vec3 a=pointAt(pixel+stepXY)-p,b=p-pointAt(pixel-stepXY);
+      return abs(a.z)<abs(b.z)?a:b;
+    }
+    float occlusion(vec2 pixel){
+      vec3 p=pointAt(pixel);
+      if(p.z>planes.y*.98)return 0.;
+      vec3 dx=slope(pixel,p,vec2(1.,0.));
+      vec3 dy=slope(pixel,p,vec2(0.,1.));
+      vec3 normal=cross(dy,dx);
+      float scale=pixelScale*p.z;
+      float jump=max(abs(dx.z),abs(dy.z));
+      if(jump>scale*9.||dot(normal,normal)<1e-21)return 0.;
+      normal=normalize(normal);
+      float radius=min(4.6,scale*31.);
+      float reach=radius/scale;
+      if(reach<1.5)return 0.;
+      float occ=0.;
+      // 确定性的螺旋采样，不随镜头抖动。权重由真实空间距离决定。
+      vec2 axis=vec2(.894427,.447214);
+      const int taps=${compact?8:14};
+      for(int i=0;i<taps;i++){
+        float u=(float(i)+.5)/float(taps);
+        vec2 samplePx=pixel+round(axis*(1.+u*u*(reach-1.)));
+        axis=mat2(-.737369,.675490,-.675490,-.737369)*axis;
+        if(any(lessThan(samplePx,vec2(0.)))||any(greaterThan(samplePx,viewport)))continue;
+        vec3 ray=pointAt(samplePx)-p;
+        float d2=max(1e-8,dot(ray,ray));
+        float facing=(dot(normal,ray)-.055*scale)*inversesqrt(d2);
+        occ+=max(facing-.075,0.)*max(1.-d2/(radius*radius),0.);
+      }
+      return min(.39,occ*(1.62/float(taps)));
+    }
+    float luma(vec3 c){return dot(c,vec3(.25,.62,.13));}
+    void main(){
+      vec2 pixel=gl_FragCoord.xy,uv=pixel/viewport,unitPx=1./viewport;
+      vec4 center=texture(imageMap,uv);
+      vec3 color=center.rgb;
+      // 高反差边缘仅沿切线短距离过滤，保留招牌与细小窗格。
+      float l=luma(texture(imageMap,uv-vec2(unitPx.x,0.)).rgb);
+      float r=luma(texture(imageMap,uv+vec2(unitPx.x,0.)).rgb);
+      float b=luma(texture(imageMap,uv-vec2(0.,unitPx.y)).rgb);
+      float t=luma(texture(imageMap,uv+vec2(0.,unitPx.y)).rgb);
+      vec2 tangent=vec2(b-t,r-l);
+      float contrast=length(tangent);
+      if(contrast>.062){
+        vec2 stride=unitPx*tangent*(.70/contrast);
+        vec3 smoothColor=(texture(imageMap,uv+stride).rgb+texture(imageMap,uv-stride).rgb)*.5;
+        color=mix(color,smoothColor,.77*smoothstep(.062,.24,contrast));
+      }
+      if(center.a>.01)color*=1.-occlusion(pixel)*center.a*vec3(1.,.965,.89);
+      outColor=vec4(color,1.);
+    }`);
+  gl.useProgram(composite.p);
+  gl.uniform1i(composite.loc.imageMap,1);
+  gl.uniform1i(composite.loc.rangeMap,2);
+  let frame=null, colorTex, depthTex, oldW=0,oldH=0;
+  function allocate(w,h){
+    if(w===oldW&&h===oldH)return;
+    if(frame){
+      gl.deleteTexture(colorTex);gl.deleteTexture(depthTex);gl.deleteFramebuffer(frame);
+    }
+    oldW=w;oldH=h;
+    frame=gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER,frame);
+    function attach(slot,format,dest,filter){
+      const texture=gl.createTexture();
+      gl.activeTexture(gl.TEXTURE0+slot);
+      gl.bindTexture(gl.TEXTURE_2D,texture);
+      gl.texStorage2D(gl.TEXTURE_2D,1,format,w,h);
+      for(const [param,value] of [[gl.TEXTURE_MIN_FILTER,filter],[gl.TEXTURE_MAG_FILTER,filter],
+        [gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])
+        gl.texParameteri(gl.TEXTURE_2D,param,value);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER,dest,gl.TEXTURE_2D,texture,0);
+      return texture;
+    }
+    colorTex=attach(1,gl.RGBA8,gl.COLOR_ATTACHMENT0,gl.LINEAR);
+    depthTex=attach(2,gl.DEPTH_COMPONENT24,gl.DEPTH_ATTACHMENT,gl.NEAREST);
+    if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE){
+      gl.deleteTexture(colorTex);gl.deleteTexture(depthTex);gl.deleteFramebuffer(frame);
+      frame=null;
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+    gl.activeTexture(gl.TEXTURE0);
+  }
   return function draw(eye,target,fov) {
-    const ratio=Math.min(window.devicePixelRatio||1,compact?1.15:1.5);
+    const budget=compact?1080000:2520000;
+    const ratio=Math.min(window.devicePixelRatio||1,compact?1.15:1.5,
+      Math.sqrt(budget/Math.max(1,canvas.clientWidth*canvas.clientHeight)));
     const w=Math.max(1,Math.round(canvas.clientWidth*ratio)),h=Math.max(1,Math.round(canvas.clientHeight*ratio));
     if(canvas.width!==w) canvas.width=w;
     if(canvas.height!==h) canvas.height=h;
     const f=unit([target[0]-eye[0],target[1]-eye[1],target[2]-eye[2]]);
     const [r,u]=basis(f);
     const y=Math.tan(fov*Math.PI/360), x=y*w/h;
-    const near=.12, far=900;
+    // 鸟瞰时让近裁面随距离外移，减少窗格与外墙重叠造成的闪烁。
+    const margin=Math.max(0,Math.abs(eye[0])-177,Math.abs(eye[1])-223,eye[2]-181,-eye[2]-110);
+    const near=.16+Math.min(14,margin*.24),far=Math.max(950,margin+770);
     const projection=matrix(eye,times(r,1/x),times(u,1/y),times(f,(far+near)/(far-near)),f,
                             -2*far*near/(far-near),0);
+    allocate(w,h);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,frame);
     gl.viewport(0,0,w,h);
     gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.disable(gl.DEPTH_TEST);
@@ -196,5 +323,15 @@ async function setup(canvas) {
     gl.uniformMatrix4fv(city.loc.camera,false,projection);
     gl.uniform3fv(city.loc.eye,eye);
     gl.drawArrays(gl.TRIANGLES,0,count);
+    if(frame){
+      gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+      gl.disable(gl.DEPTH_TEST);
+      gl.bindVertexArray(null);
+      gl.useProgram(composite.p);
+      gl.uniform2f(composite.loc.viewport,w,h);
+      gl.uniform2f(composite.loc.planes,near,far);
+      gl.uniform1f(composite.loc.pixelScale,2*y/h);
+      gl.drawArrays(gl.TRIANGLES,0,3);
+    }
   };
 }
