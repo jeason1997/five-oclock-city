@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#182327">
+<title>五点钟 · 街区漫游</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#faf5e9;--gold:#ffd493;--line:#faf6e32b;--edge:18px;--top:max(var(--edge),env(safe-area-inset-top));--bottom:max(var(--edge),env(safe-area-inset-bottom));--left:max(var(--edge),env(safe-area-inset-left));--right:max(var(--edge),env(safe-area-inset-right))}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none;background:#192328;color:var(--ink);font:13px/1.4 system-ui,"Microsoft YaHei",sans-serif;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;outline:none}
+canvas:active{cursor:grabbing}
+.pane{background:rgba(18,27,31,.88);border:1px solid var(--line);border-radius:11px;box-shadow:0 3px 16px #0003}
+header,footer{position:fixed;left:var(--left);right:var(--right);pointer-events:none;display:flex;align-items:center;justify-content:space-between;gap:6px}
+header{top:var(--top)}footer{bottom:var(--bottom)}
+header>*,footer>*{pointer-events:auto}
+button{font:inherit;color:inherit;border:0;display:inline-flex;align-items:center;justify-content:center;gap:6px;background:none;cursor:pointer;white-space:nowrap;border-radius:7px;padding:0 9px;height:34px;touch-action:manipulation}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+@media(hover:hover){button:hover{background-color:#ffffff1e}}
+button:active{background-color:#ffffff30}
+button[aria-pressed=true]{background:var(--gold);color:#252b2b;font-weight:600}
+svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.brand,.tools,#views,.stats{display:flex;align-items:center;gap:3px;padding:4px}
+.brand{gap:9px;padding:10px 13px;letter-spacing:1px;white-space:nowrap}
+.brand b{font-size:15px}.brand span{color:#d3d7d5;font-size:12px;border-left:1px solid var(--line);padding-left:10px}
+.brand svg{color:var(--gold);width:21px;height:21px}
+.line{height:17px;width:1px;background:var(--line);margin:0 3px}
+#landmarks{pointer-events:none;position:fixed;inset:0;overflow:hidden}
+#landmarks span{position:absolute;left:0;top:0;padding:4px 9px;white-space:nowrap;box-shadow:0 2px 7px #131b203b;border-radius:6px;font-size:12px;background:#131e22e8;color:var(--ink);border:1px solid var(--line)}
+#landmarks span:after{content:'';position:absolute;top:100%;left:50%;height:12px;width:1px;background:var(--gold)}
+#landmarks span:before{content:'';position:absolute;top:calc(100% + 10px);left:calc(50% - 2.5px);width:6px;height:6px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 2px #1f2729ab}
+.stats{padding:9px 12px;gap:8px;white-space:nowrap;color:#e7e8de;font-variant-numeric:tabular-nums;font-size:12px}
+#views{position:absolute;left:50%;transform:translateX(-50%);max-width:calc(100vw - 380px);overflow-x:auto;scrollbar-width:none}
+#views::-webkit-scrollbar{display:none}
+#views button{flex:none;font-size:12px}
+#views b{font:600 12px system-ui;opacity:.7}
+#guide{height:40px;padding:0 12px}
+#help{position:fixed;right:var(--right);bottom:calc(var(--bottom) + 54px);width:min(302px,calc(100% - var(--left) - var(--right)));padding:12px 16px;max-height:calc(100% - var(--top) - var(--bottom) - 108px);overflow:auto;background:#131e22f5;z-index:4}
+#help strong{display:flex;align-items:center;justify-content:space-between;color:var(--gold);font-size:14px}
+#help strong button{font-size:21px;width:30px;height:30px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:8px 13px;margin:8px 0 4px}
+dt{font-weight:600;color:#fff}dd{margin:0;color:#d0d6d5;text-align:right}
+#state,#notice{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);max-width:min(90vw,560px);padding:14px 19px;overflow-wrap:anywhere;text-align:center;white-space:pre-line}
+#state b{display:block;font-size:17px;font-weight:600;margin:0 0 8px;color:var(--gold)}
+#notice{top:auto;bottom:calc(var(--bottom) + 60px);transform:translateX(-50%);padding:8px 13px;pointer-events:none}
+#reveal{position:fixed;right:var(--right);top:var(--top);opacity:.48}
+#touch{display:none;pointer-events:none}
+#stick,#lift{position:fixed;bottom:calc(var(--bottom) + 64px);touch-action:none;pointer-events:auto}
+#stick{width:102px;height:102px;border-radius:50%;left:calc(var(--left) + 8px);border:1px solid #fff8;background:#141a204f;display:grid;place-items:center}
+#knob{display:block;width:44px;height:44px;border:1px solid #fff8;background:#fff6;border-radius:50%}
+#lift{right:calc(var(--right) + 8px);display:grid;gap:5px}
+#lift button{width:46px;height:46px;touch-action:none;background:#152029aa;border:1px solid #fff6}
+@media(pointer:coarse){#touch{display:block}#help{z-index:5}}
+@media(min-width:1021px) and (max-width:1300px){.stats .line,#lens,#guide span{display:none}#views{max-width:calc(100vw - 270px)}#views button{padding:0 6px;gap:4px}}
+@media(max-width:540px){#mark span{display:none}}
+@media(max-width:1020px){.stats{display:none}#views{position:static;transform:none;max-width:calc(100% - 60px)}#guide span{display:none}}
+@media(max-width:800px){:root{--edge:10px}.brand{padding:9px}.brand span,.mode svg,#views button:not([aria-pressed=true]) span{display:none}#views button{min-width:32px;padding:0 7px}#views button[aria-pressed=true] span{max-width:8em;overflow:hidden;text-overflow:ellipsis}}
+@media(max-width:470px){.brand{gap:5px;padding:9px 7px}.brand b{font-size:13px}.tools button{padding:0 7px}.mode svg{display:block}.mode span{display:none}#views button[aria-pressed=true] span{max-width:calc(100vw - 325px)}.line{margin:0 1px}}
+@media(max-width:370px){.brand b,#views button span{display:none}.brand{padding:8px}.tools button{padding:0 6px}#views button{min-width:28px}}
+@media(max-height:460px){#stick,#lift{bottom:calc(var(--bottom) + 52px)}}
+</style>
+</head>
+<body>
+<canvas id="scene" tabindex="0" aria-label="五点钟街区，拖动画面转动视角"></canvas>
+<div id="state" class="pane" role="status"><b>五点钟 · 街区漫游</b><span id="message">正在载入街区…</span></div>
+<div id="hud" hidden>
+<div id="landmarks" hidden></div>
+<header>
+  <div class="brand pane">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 5v7l2.7 4.7"/></svg>
+    <b>五点钟</b><span>街区漫游</span>
+  </div>
+  <div class="tools pane">
+    <button id="bridge" title="观看整座桥或切回近景 B" hidden>看全桥</button>
+    <button id="mark" title="鸟瞰地标 L" aria-label="鸟瞰地标" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg><span>地标</span></button>
+    <button class="mode" id="fly" title="自由飞行" aria-label="自由飞行" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="m3 10 18-7-7 18-3-8-8-3Zm8 3 10-10"/></svg><span>飞行</span></button>
+    <button class="mode" id="orbit" title="环绕机位目标" aria-label="环绕机位目标" aria-pressed="false"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="10.5" ry="5.7" transform="rotate(-28 12 12)"/><circle cx="12" cy="12" r="1.6"/><path d="m6 9 3-1-1-3"/></svg><span>环绕</span></button>
+    <i class="line"></i>
+    <button id="reset" title="复位当前机位 R" aria-label="复位当前机位"><svg viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8.4 8.4 0 1 1 .8 6"/></svg></button>
+    <button id="full" title="全屏 F" aria-label="切换全屏"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button>
+    <button id="hide" title="隐藏界面 H，双击画面恢复" aria-label="隐藏界面"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+  </div>
+</header>
+<footer>
+  <div class="stats pane"><output id="alt"></output><i class="line"></i><output id="lens"></output></div>
+  <nav class="pane" id="views" aria-label="切换机位"></nav>
+  <button class="pane" id="guide" aria-label="操作指南" title="操作指南" aria-expanded="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9.1 9a3 3 0 1 1 4.7 2.7c-1.1.7-1.8.9-1.8 2.5M12 17.2v.1"/></svg><span>操作指南</span></button>
+</footer>
+<div id="touch">
+  <div id="stick" aria-label="方向摇杆"><i id="knob"></i></div>
+  <div id="lift"><button id="up" aria-label="上升"><svg viewBox="0 0 24 24"><path d="m5 15 7-7 7 7"/></svg></button><button id="down" aria-label="下降"><svg viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></svg></button></div>
+</div>
+<section id="help" class="pane" hidden>
+  <strong>操作指南<button id="close" aria-label="收起指南">×</button></strong>
+  <dl><dt>拖动 / 单指</dt><dd>转头或环绕</dd>
+    <dt>滚轮 / 双指</dt><dd>调节视场角</dd>
+    <dt>W S</dt><dd>前进、后退</dd>
+    <dt>A D</dt><dd>平移或绕行</dd>
+    <dt>Q E</dt><dd>下降、上升</dd>
+    <dt>Shift</dt><dd>按住加速</dd>
+    <dt>触屏</dt><dd>左摇杆移动，右侧升降</dd>
+    <dt>1 – 9 / 0</dt><dd>切换 10 个机位</dd>
+    <dt>B</dt><dd>佛前桥全景 / 近景</dd>
+    <dt>L</dt><dd>显隐鸟瞰地标</dd>
+    <dt>R</dt><dd>复位当前机位</dd>
+    <dt>F / H</dt><dd>全屏 / 显隐界面</dd>
+    <dt>Esc</dt><dd>收起指南</dd></dl>
+</section>
+</div>
+<button id="reveal" class="pane" hidden aria-label="显示界面"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+<div id="notice" class="pane" role="status" hidden></div>
+<script>
+window.addEventListener('error',e=>{
+  const panel=document.getElementById('state');
+  document.getElementById('message').textContent='场景加载失败，请刷新重试。\n'+(e.message||'');
+  panel.hidden=false;
+});
+</script>
+<script>
+/*DATA*/
+/*ENGINE*/
+</script>
+<script>
+(()=>{
+  'use strict';
+  const $=id=>document.getElementById(id);
+  const canvas=$('scene'), hud=$('hud'), nav=$('views');
+  let paint,eye,focus,yaw,pitch,distance,fov,view=0,orbit=false,raf=0,previous=0,failed=false;
+  let padX=0,padY=0,stickId=null,toastHandle;
+  const drag=new Map(), pressed=new Set(), held=new Set();
+  const limit=(v,a,b)=>Math.min(b,Math.max(a,v));
+  let marked=false;
+  const places=[
+    ['机床厂',-72,45,21],['大世界游乐宫',78,1,37],['第一中学',-60,-49,10],
+    ['工人影院',-14,8,33],['佛前桥',46,-24,9],['百货商店',24,-54,25],['屋顶泳池',68,44,19],
+    ['邮电局',-12,37,57],['中山公园',-15,-49,22],['巴士总站',80,-55,16],['少年宫',-61,-6,26]
+  ].map(([name,...at])=>{
+    const el=document.createElement('span');
+    el.textContent=name;$('landmarks').append(el);
+    return {el,at,half:10+6*name.length};
+  });
+  function toggleMarks(){
+    if(view!==1)return;
+    marked=!marked;$('mark').setAttribute('aria-pressed',String(marked));request();
+  }
+  // 使用场景相同的竖直视场角，把标注落在各自的世界坐标上。
+  function positionMarks(f){
+    const panel=$('landmarks');
+    panel.hidden=!marked||view!==1;
+    if(panel.hidden)return;
+    const w=canvas.clientWidth,h=canvas.clientHeight,scale=h/(2*Math.tan(fov*Math.PI/360));
+    const c=Math.cos(yaw),s=Math.sin(yaw),occupied=[];
+    for(const {el,at,half} of places){
+      const [x,y,z]=at.map((q,i)=>q-eye[i]);
+      const d=x*f[0]+y*f[1]+z*f[2];
+      const u=w*.5+scale*(x*c-y*s)/d;
+      const v=h*.5-scale*(z*Math.cos(pitch)-(x*s+y*c)*f[2])/d;
+      el.hidden=d<=.12||u<half+7||u>w-half-7||v<109||v>h-74||
+        occupied.some(o=>Math.abs(o.v-v)<35&&Math.abs(o.u-u)<o.half+half+6);
+      if(el.hidden)continue;
+      occupied.push({u,v,half});
+      el.style.transform='translate('+Math.round(u)+'px,'+Math.round(v-13)+'px) translate(-50%,-100%)';
+    }
+  }
+  function error(e){
+    failed=true;
+    $('state').hidden=false;
+    $('message').textContent='无法显示街区，请使用支持硬件加速的浏览器重新打开。\n'+(e?.message||String(e));
+    console.error(e);
+  }
+  function toast(label){
+    const box=$('notice');box.textContent=label;box.hidden=false;
+    clearTimeout(toastHandle);toastHandle=setTimeout(()=>box.hidden=true,2200);
+  }
+  function help(open){
+    $('help').hidden=!open;
+    $('guide').setAttribute('aria-expanded',String(open));
+  }
+  function toggleUI(){
+    help(false);release();hud.hidden=!hud.hidden;
+    $('reveal').hidden=!hud.hidden||!matchMedia('(pointer:coarse)').matches;
+    if(hud.hidden && $('reveal').hidden)toast('按 H 或双击画面恢复界面');
+    else $('notice').hidden=true;
+  }
+  async function full(){
+    try{
+      if(document.fullscreenElement||document.webkitFullscreenElement)
+        await (document.exitFullscreen||document.webkitExitFullscreen).call(document);
+      else{
+        const el=document.documentElement;
+        await (el.requestFullscreen||el.webkitRequestFullscreen).call(el);
+      }
+    }catch{toast('浏览器未允许全屏，可按 H 隐藏界面')}
+  }
+  function aim(){
+    const [x,y,z]=focus.map((v,i)=>v-eye[i]);
+    distance=Math.hypot(x,y,z);
+    yaw=Math.atan2(x,y);pitch=Math.atan2(z,Math.hypot(x,y));
+  }
+  function forward(){
+    const c=Math.cos(pitch);
+    return [Math.sin(yaw)*c, Math.cos(yaw)*c, Math.sin(pitch)];
+  }
+  // 以所选机位的注视点为轴。切换时只校正朝向，不跳到上一处位置。
+  function mode(value){
+    if(orbit===value)return;
+    orbit=value;
+    if(orbit){
+      focus=[...VIEWS[view].target];aim();
+      if(distance<.5){eye=[...VIEWS[view].eye];aim()}
+    }
+    $('fly').setAttribute('aria-pressed',String(!orbit));
+    $('orbit').setAttribute('aria-pressed',String(orbit));
+    request();
+  }
+  function select(i){
+    if(!VIEWS[i])return;
+    release();view=i;
+    $('mark').hidden=i!==1;
+    const tab=i===10?2:i;
+    $('bridge').hidden=tab!==2;
+    $('bridge').textContent=i===10?'看近景':'看全桥';
+    const preset=VIEWS[i];
+    eye=[...preset.eye];focus=[...preset.target];fov=preset.fov;
+    if((i===1||i===10)&&canvas.clientWidth<canvas.clientHeight*1.28){
+      fov=2*Math.atan(Math.tan(fov*Math.PI/360)*1.28*canvas.clientHeight/canvas.clientWidth)*180/Math.PI;
+    }
+    aim();
+    Array.from(nav.children).forEach((b,n)=>b.setAttribute('aria-pressed',String(tab===n)));
+    const b=nav.children[tab];
+    nav.scrollLeft=b.offsetLeft-(nav.clientWidth-b.offsetWidth)/2;
+    request();
+  }
+  function rotate(dx,dy){
+    const s=2*Math.tan(fov*Math.PI/360)/Math.max(1,canvas.clientHeight);
+    yaw+=dx*s*(orbit?-1:1);
+    pitch=limit(pitch+dy*s*(orbit?1:-1),-1.563,1.563);
+    request();
+  }
+  function zoom(factor){fov=limit(fov*factor,12,105);request()}
+  function request(){
+    if(paint&&!raf&&!failed)raf=requestAnimationFrame(frame);
+  }
+  function frame(now){
+    raf=0;
+    const dt=previous?limit((now-previous)/1000,0,.055):1/60;
+    const key=k=>Number(pressed.has(k)||held.has(k));
+    const dx=key('KeyD')-key('KeyA')+padX,dy=key('KeyW')-key('KeyS')+padY,dz=key('KeyE')-key('KeyQ');
+    const moving=dx||dy||dz;
+    previous=moving?now:0;
+    if(moving){
+      const fast=key('ShiftLeft')||key('ShiftRight')||Math.hypot(padX,padY)>.94;
+      const step=dt*(fast?23:6.4)/Math.max(1,Math.hypot(dx,dy,dz));
+      if(orbit){
+        distance=limit(distance-step*dy,.65,800);
+        yaw-=dx*step*.10;pitch=limit(pitch-dz*step*.09,-1.563,1.563);
+      }else{
+        const dir=forward(),side=[Math.cos(yaw),-Math.sin(yaw),0];
+        eye=eye.map((v,i)=>v+step*(dir[i]*dy+side[i]*dx+(i===2?dz:0)));
+      }
+    }
+    const dir=forward();
+    if(orbit)eye=focus.map((v,i)=>v-distance*dir[i]);
+    else focus=eye.map((v,i)=>v+distance*dir[i]);
+    try{
+      paint(eye,focus,fov);
+      positionMarks(dir);
+      $('alt').textContent='高度 '+eye[2].toFixed(1)+' m';
+      $('lens').textContent='视角 '+Math.round(fov)+'°';
+      $('state').hidden=true;
+    }catch(e){error(e);return}
+    if(moving)request();
+  }
+  function release(){
+    pressed.clear();held.clear();drag.clear();previous=0;padX=padY=0;stickId=null;
+    $('knob').style.transform='';
+  }
+  function gap(){
+    const [a,b]=Array.from(drag.values());
+    return Math.max(2,Math.hypot(a.x-b.x,a.y-b.y));
+  }
+  function controls(){
+    VIEWS.slice(0,10).forEach((p,i)=>{
+      const b=document.createElement('button');
+      b.title=b.ariaLabel=(i+1)+' · '+p.name;
+      const n=document.createElement('b'),t=document.createElement('span');
+      n.textContent=(i+1)%10;t.textContent=p.name;b.append(n,t);b.onclick=()=>select(i);nav.append(b);
+    });
+    $('fly').onclick=()=>mode(false);$('orbit').onclick=()=>mode(true);
+    $('mark').onclick=toggleMarks;
+    $('bridge').onclick=()=>select(view===10?2:10);
+    $('reset').onclick=()=>select(view);$('full').onclick=full;
+    $('guide').onclick=()=>help($('help').hidden);$('close').onclick=()=>help(false);
+    $('hide').onclick=$('reveal').onclick=toggleUI;
+    canvas.ondblclick=()=>{if(hud.hidden)toggleUI()};
+    canvas.oncontextmenu=e=>e.preventDefault();
+    canvas.addEventListener('wheel',e=>{
+      e.preventDefault();zoom(Math.exp(limit(e.deltaY*(e.deltaMode?15:1)*.0012,-.34,.34)));
+    },{passive:false});
+    canvas.onpointerdown=e=>{
+      help(false);canvas.focus({preventScroll:true});
+      canvas.setPointerCapture(e.pointerId);
+      drag.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    };
+    canvas.onpointermove=e=>{
+      const prev=drag.get(e.pointerId);
+      if(!prev)return;
+      const oldGap=drag.size>1?gap():0;
+      drag.set(e.pointerId,{x:e.clientX,y:e.clientY});
+      if(oldGap)zoom(oldGap/gap());
+      else rotate(e.clientX-prev.x,e.clientY-prev.y);
+    };
+    canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=e=>drag.delete(e.pointerId);
+    const stick=$('stick');
+    function pad(e){
+      if(e.pointerId!==stickId)return;
+      const r=stick.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=r.top+r.height/2-e.clientY;
+      const scale=Math.max(34,Math.hypot(x,y));
+      padX=x/scale;padY=y/scale;
+      $('knob').style.transform='translate('+padX*27+'px,'+(-padY*27)+'px)';
+      request();
+    }
+    stick.onpointerdown=e=>{stickId=e.pointerId;stick.setPointerCapture(stickId);pad(e)};
+    stick.onpointermove=pad;
+    stick.onlostpointercapture=stick.onpointercancel=stick.onpointerup=e=>{
+      if(e.pointerId===stickId){padX=padY=0;stickId=null;$('knob').style.transform=''}
+    };
+    for(const [id,k] of [['up','KeyE'],['down','KeyQ']]){
+      const b=$(id);
+      b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);held.add(k);request()};
+      b.onlostpointercapture=b.onpointerup=b.onpointercancel=()=>held.delete(k);
+    }
+    window.addEventListener('keydown',e=>{
+      if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return;
+      const k=e.code;
+      if(/^(Key[WASDQE]|ShiftLeft|ShiftRight)$/.test(k)){
+        if(!e.repeat){pressed.add(k);request()}return;
+      }
+      if(e.repeat)return;
+      if(/^(Digit|Numpad)[0-9]$/.test(k))select((Number(k.slice(-1))||10)-1);
+      if(k==='KeyL')toggleMarks();
+      if(k==='KeyB')select(view===10?2:10);
+      if(k==='KeyR')select(view);
+      if(k==='KeyF')full();
+      if(k==='KeyH')toggleUI();
+      if(k==='Escape')help(false);
+    });
+    window.addEventListener('keyup',e=>pressed.delete(e.code));
+    window.addEventListener('blur',release);
+    window.addEventListener('resize',request);
+    document.addEventListener('fullscreenchange',request);
+    document.addEventListener('visibilitychange',()=>{release();if(!document.hidden)request()});
+    canvas.addEventListener('webglcontextlost',()=>error(new Error('图形上下文已中断，请刷新页面。')));
+  }
+  async function start(){
+    paint=await setup(canvas);
+    if(typeof paint!=='function')throw new Error('渲染初始化未完成');
+    const chosen=Number(new URLSearchParams(location.search).get('view'))-1;
+    hud.hidden=false;controls();select(VIEWS[chosen]?chosen:1);
+  }
+  start().catch(error);
+})();
+</script>
+</body>
+</html>
