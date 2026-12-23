@@ -10,6 +10,7 @@ walls=[limestone, '#BFB7AA', '#A7ABA3','#C8B193','#A9A69F','#B99B89','#88A198','
 panes=['#3A494E','#445658','#374449','#526064','#5A6661','#3E4849','#62594C']
 
 def build(g):
+    import civil,annex
     rng=Random(303)
     line=g.beam
     def part(n,name):
@@ -203,11 +204,12 @@ def build(g):
         part('22 架空生活街','摊档 '+str((x,y,z)))
         s=-1 if facing==0 else 1
         mass(x,y,z-.57,w+1.7,5,.64,plaster)
-        mass(x,y-s*.75,z,w,3.4,3.22,rng.choice([jade,plaster,pink]))
+        paint=rng.choice([jade,plaster,pink])
         n=round(w/3.77)
         for k in range(n):
             xx=x+w*((k+.5)/n-.5);h=rng.choice([teal,oxide,blue])
-            panel(xx,y+s*.98,z+.1,w/n-.18,2.37,rng.choice(panes),facing)
+            rng.choice(panes)
+            civil.booth(g,xx,y-s*.75,z,w/n,3.4,3.22,paint,s,k)
             panel(xx,y+s*1.02,z+2.04,w/n-.3,.15,gold,facing)
             mass(xx,y+s*1.86,z+2.53,w/n,2.16,.34,h)
             mass(xx,y+s*2.89,z+2.1,w/n-.13,.58,.56,h)
@@ -325,7 +327,14 @@ def build(g):
         mass(x,y,z,4.72,5.1,6,gray)
         mass(x,y,z+5.27,w+1,d+1,1.03,iron)
         mass(x,y,z+6.27,w+2,d+2,.77,limestone)
-        tower(name,x,y,w,d,z+7,h,i,0,2)
+        if name in ('山城招待所北馆','岭头职工夜校','青年工人文化站','百货上盖仓库','住院部上层街坊','影院后座飞楼'):
+            mid=(z+7+h)*.5
+            annex.tower(g,name,x,y,z+7,w,d,mid-z-7,walls[i%8],style=i%3)
+            mass(x,y,mid,w+1.7,d+1.5,1,limestone)
+            annex.tower(g,name+'上层',x+.03*w,y,mid+1,w*.89,d*.91,h-mid-1,walls[(i+3)%8],style=(i+1)%3)
+            cap(x+.03*w,y,h,w*.89,d*.91,i)
+        else:
+            tower(name,x,y,w,d,z+7,h,i,0,2)
     air('一号宿舍上街',-92.4,5,43.12,15,23,91,9)
     air('山城招待所北馆',-76,11,51.67,16,19,112,15)
     air('纺织厂女子公寓',-49,86.8,51.75,26,13,111,8)
@@ -343,7 +352,7 @@ def build(g):
     air('百货上盖仓库',29,-68,26.47,19,12.5,76,7)
     # 从屋顶间的钢连廊拐入高空平台。
     for i,(x,y,z,x2,y2,z2) in enumerate([
-        (-112,30,64,-77,18,64),(-87,9,72,-82,10,72),(-92,16,38,-116,22,38),
+        (-112,30,64,-77,18,64),(-87,9,72,-82,10,72),(-98.87,17.69,38,-116,22,38),
         (-75,20,83,-76,108,83),(-38,86,91,-27,85,91),(-46,92,72,-45,106,72),
         (-12,91,106,5,104,106),(6,54,93,-9,77,93),(12,46,86,33,45,86),
         (22,21,73,10,39,73),(29,10,66,35,10,66),(29,16,81,35,16,81),
@@ -361,6 +370,11 @@ def build(g):
         if i in [14,20,22,29]:continue
         count=max(1,int(((x2-x)**2+(y2-y)**2)**.5/7))
         pts=[(x+(x2-x)*j/count,y+(y2-y)*j/count,z+(z2-z)*j/count) for j in range(count+1)]
+        # 斜桥在最后一跨转正，横断面完整贴合宿舍山墙。
+        if i==2:
+            pts[:1]=[(-98.9,17.69,38),(-101.2,17.69,38)]
+        if i==31:
+            pts[-1:]=[(-101.2,-19.24,16),(-98.5,-19.24,16)]
         walk(g,'上城廊桥 %02d'%(i+1),pts,3.48 if i%3==0 else 2.83,'glass' if i%3==1 else 'truss')
         if count>=5:
             for s in [-1,1]:
@@ -388,7 +402,8 @@ def build(g):
             rail(g,(x0,yy,z),(x1,yy,z))
         arcade(mid,y+.44,z+.55,w*.58)
         part('24 空中街坊','旧放映厅 '+str(x0))
-        shaft(mid,y+1.28,z+3.72,w*.53,4.6,z+10.6,plaster,2,1)
+        role={-80:'食堂',9:'教室',47:'门诊',-131:'浴室',110:'办事'}[x0]
+        civil.levels(g,'架空集市'+str(x0),mid,y+1.28,z+3.77,w*.53,4.6,2,plaster,role,1,3.415)
         # 连体楼覆盖旧放映厅一角，横匾安在外露的开间内。
         label,cx,width={
             -80:('大众食堂',-67.19,6.85),9:('工人夜校',mid,11),
@@ -425,7 +440,7 @@ def build(g):
             (85,-187,-15,85,-171,-15),(118,-184,-21,117,-166,-21),(148,-182,-2,145,-161,-2)]:
         walk(g,'边街 '+str(x),[(x,y,z),(u,v,h)],3.8,'truss')
     part('25 南外环','客车调度房')
-    shaft(-149,-196,-14,19,16,8,gray,0,1)
+    civil.levels(g,'南岸车站',-149,-196,-14,19,16,6,gray,'候车',0,3.666)
     sign('南 岸 车 站',-149,-204.6,4,19,4.1,blue)
     sign('汽车修配厂',150,-207.59,-3,20,4.18,brick)
     sign('纺织品批发市场',-73,-196,-22,23,3.57,teal)

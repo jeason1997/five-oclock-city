@@ -4,6 +4,7 @@ from random import Random
 
 
 def build(g):
+    import high_rooms as hr
     shell = '#E0D2B7'
     sand = '#B6A68D'
     rose = '#B17B69'
@@ -65,9 +66,8 @@ def build(g):
     slab(base,64,1.86,sand)
     slab(base,65.86,.45,brick)
     hall=round_end(91,16.5,148)
-    slab(hall,66.31,13.69,jade)
-    ribbon(hall,67,4,2.7)
-    ribbon(hall,72,6.8,2.55)
+    hr.ship(g,hall,66.31,5.22,0)
+    hr.ship(g,hall,71.53,8.47,1)
     for s in (-1,1):
         y=-167+s*17
         for x in range(92,145,4):
@@ -95,8 +95,7 @@ def build(g):
         x=88+4.6*i
         r=17-.77*i
         pts=round_end(x,r,138)
-        slab(pts,z,4.67,shell)
-        ribbon(pts,z+.89,3.44,2.4,.28)
+        hr.ship(g,pts,z,4.63,2+i)
         outer=round_end(x,r+2.36,139)
         slab(outer,z+4.61,1.13,shell)
         slab(outer,z+5.74,.46,red if i==3 else marine)
@@ -121,9 +120,10 @@ def build(g):
     part('船长室 · 玻璃领航台与双汽笛')
     for z,r,h,c in [(106.68,9,7,jade),(113.68,11.3,1,shell),(114.68,10,4.1,cream),(118.78,12,1,red)]:
         p=round_end(105,r,132)
-        slab(p,z,h,c)
         if h>2:
-            ribbon(p,z+.8,h-1.3,2,.33)
+            hr.ship(g,p,z,h,6 if z<110 else 7)
+        else:
+            slab(p,z,h,c)
     for y in [-173,-161]:
         # 倾斜排风筒的收口、腰线和内衬。
         for a,b,r,c in [(0,9,4,marine),(9,11,4,shell),(11,16,4,red),
@@ -150,7 +150,9 @@ def build(g):
         box(145,-192.43,z+.02,27,.17,.85,jade if i%3 else marine)
     box(145,-192.81,109.3,23,.78,4.2,brick)
     letters('轮船公司宿舍',145,-193.25,111.4,3.08,cream,-1)
-    house(146,-180,120.28,23,13,6,jade)
+    for k in range(6):
+        hr.workshop(g,'轮机学校',146,-180,120.28+k*3.2,23,13,3.2,jade,'机房' if k%2 else '办公',k)
+    box(146,-180,139.48,23.86,13.83,.35,shell)
     house(154,-180,139.48,8,10,2,sand)
     for x in (138,142,146):
         g.cyl((x,-182,141.2),1.86,3.5,marine,14)

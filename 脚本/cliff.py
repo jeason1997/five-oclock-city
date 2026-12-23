@@ -4,6 +4,7 @@ from routes import rail,portal
 
 
 def build(g):
+    import annex,high_rooms
     wall='#CDBFA9';slab='#A39784';jade='#80ACA3';red='#A13E35';pink='#BE8976'
     dark='#344248';railcol='#655249';teal='#326D68';white='#ECDBBC';gold='#E7AD4A'
     lit='#FFCC7C*1.3';cool='#9BE3F5*1.7'
@@ -66,7 +67,7 @@ def build(g):
             g.beam(p(0,s,-.4),p(1,s,-.4),.2,railcol,6)
 
     part('邮电局 · 百米竖井')
-    block(21,41,-108,-88,61,'#C2B299',band=1)
+    annex.tower(g,'邮电广播站',31,-98,-96,20,20,157,'#C2B299',style=1)
     for x in (21.56,25,37,40.44):
         for y in (-108.72,-87.28):
             b(x,y,-16.1,1.16,1.77,159.8,wall)
@@ -92,12 +93,26 @@ def build(g):
     for a,d,c in zip(layers,layers[1:],(slab,wall,dark,wall,'#475D61',wall)):
         P=pts(*a);Q=pts(*d)
         for j in range(8):
-            g.poly([P[j-1],P[j],Q[j],Q[j-1]],c)
+            quad=[P[j-1],P[j],Q[j],Q[j-1]]
+            if c in (dark,'#475D61'):
+                g.glaze(quad)
+            else:
+                g.poly(quad,c)
             if c==dark or c=='#475D61':
                 n=8 if j%2 else 2
                 for k in range(n):
                     def m(L):return tuple(r+(s-r)*k/n for r,s in zip(L[j-1],L[j]))
                     g.beam(m(P),m(Q),.11,wall,5)
+    for i,(level,ht) in enumerate(((64.5,3.5),(69,3))):
+        g.extrude(pts(level,13.47,12.37),(0,0,.14),wall)
+        g.extrude(pts(level+ht,13.08,12.41),(0,0,-.13),white)
+        room=high_rooms.Hall(g,'邮电广播站 · 播音舱'+str(i+1),31,-98,level,ht)
+        if i:room.offices(19,15)
+        else:
+            for a in (-6,0,6):
+                for b0 in (-3.3,3,7.1):room.console(a,b0)
+                room.lamp(a,-1.8,False,4.1,2.98)
+        room.finish()
     g.poly(pts(*layers[-1]),slab)
     for x in (21,27,35,41):
         for s in (-1,1):
@@ -128,9 +143,9 @@ def build(g):
             g.poly(C[::-sign],dark)
 
     part('上街 · 总站接驳天台')
-    block(46.5,65.25,-95.5,-84.9,17.1,pink,band=1)
+    annex.tower(g,'大众录像厅',55.875,-90.2,-96,18.75,10.6,113.1,pink,style=1)
     block(66,86,-95.44,-84.3,0,jade)
-    block(86.5,97.25,-95.6,-85,22.6,wall,band=1)
+    annex.tower(g,'工人旅社',91.875,-90.3,-96,10.75,10.6,118.6,wall,style=1)
     foot(76,-90,.045,20.74,12)
     for x in (68.86,83):
         shop(x,-88.1,0,5.41,6.3,'音像店' if x<72 else '粥粉面',red if x>72 else teal)

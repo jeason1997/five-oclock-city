@@ -12,18 +12,42 @@ glass='#84B2B4*0.40'; bulb='#FFD395*1.35'; neon='#E1EEED*0.8'
 goods=(rose,red,blue,jade,milk,ivory,pine,yellow,honey,cork)
 
 
+# 外墙、内衬和嵌框共享净开口。依次为世界朝向（西、东）、距门面的两边、室内窗台和窗顶。
+SHOP_FLOOR=.092
+CORNER_WINDOWS={
+    '新华书店':(-1,.46,2.70,.88,2.31),
+    '南華戲院':(-1,.38,2.79,.69,2.33),
+    '丹凤小食':(1,.42,2.83,.66,2.27),
+    '配镜':(-1,.49,2.86,.91,2.29),
+    '公园书店':(1,.39,2.75,.85,2.31),
+}
+
+
+def wall_strips(window,depth,base,top):
+    """按店内相对高度切出两侧墙垛、窗下墙和过梁，墙裙与压条沿用同一算法。"""
+    if window is None:
+        yield 0,depth,base,top
+        return
+    _,a,b,sill,head=window
+    yield 0,a,base,top
+    yield b,depth,base,top
+    if base<sill:yield a,b,base,min(top,sill)
+    if top>head:yield a,b,max(base,head),top
+
+
 class Room:
     def __init__(self,g,key,info,index,roof=False):
         name,x,y,z,w,d,h,c,side=info
         self.g=g
         self.name=name
         self.rng=Random(504+index)
-        self.x,self.y,self.z=x,y+d*side/2,z+(.01 if roof else .092)
+        self.x,self.y,self.z=x,y+d*side/2,z+(.01 if roof else SHOP_FLOOR)
         self.s=-side
+        self.window=None if roof else CORNER_WINDOWS.get(name)
         self.r=w*.5-(.29 if roof else .2)
         self.d=d-(.2 if roof else .21)
         if name=='南華戲院':self.d-=.47
-        self.h=2.59 if roof else min(h-.22,2.78)-.092
+        self.h=2.59 if roof else min(h-.22,2.78)-SHOP_FLOOR
         self.tone=[jade,pine,rose,blue,honey][index%5]
         self.label=f'{index:02} · {name}'
         # 清空成品橱窗中的不透明占位块，保留原有可拆组和店铺尺寸。
@@ -74,6 +98,27 @@ class Room:
         b(0,.09,h-.10,2*r,.12,.10,trim)
         b(0,.079,.02,2*door,.148,.028,steel)
 
+        if self.window:
+            self.side_frame(trim)
+
+    def side_frame(self,trim):
+        orient,a,b,sill,head=self.window
+        s=orient*self.s
+        center=(a+b)/2
+        span=b-a
+        # 压边贯穿内外墙厚，窗台挑出外墙。中部留足够视线看进柜台和卡座。
+        x=s*(self.r+.083)
+        self.b(x,center,sill, .35,span+.12,.072,ivory)
+        self.b(x,center,head-.068,.27,span,.068,trim)
+        for side in (-1,1):
+            self.b(x,center+side*(span/2-.036),sill+.072,.27,.072,head-sill-.14,trim)
+        panel=s*(self.r+.098)
+        self.b(panel,center,head-.38,.088,span-.144,.047,trim)
+        for sign in (-1,1):
+            self.b(panel,center+sign*span*.207,sill+.072,.086,.046,head-sill-.14,trim)
+        self.g.glaze([self.p(panel,v,z) for v,z in
+                      [(a+.067,sill+.067),(b-.067,sill+.067),(b-.067,head-.06),(a+.067,head-.06)]])
+
     def lining(self,roof):
         r,d,h,b=self.r,self.d,self.h,self.b
         # 薄壳店面的夹层收口，门外可清楚看到顶棚和各个转角。
@@ -82,9 +127,12 @@ class Room:
         b(0,d/2,h-.073,2*r,d,.072,ivory)
         b(0,d/2,0,2*r,d,.021,cork)
         for s in (-1,1):
-            b(s*(r-.022),d/2,.02,.044,d,h-.12,ivory)
-            b(s*(r-.057),d/2,.021,.03,d,1.045,self.tone)
-            b(s*(r-.069),d/2,1.067,.054,d,.051,iron)
+            window=self.window if self.window and s*self.s==self.window[0] else None
+            for shift,width,base,top,col in ((.022,.044,.02,h-.10,ivory),
+                                           (.057,.03,.021,1.066,self.tone),
+                                           (.069,.054,1.067,1.118,iron)):
+                for a,end,low,high in wall_strips(window,d,base,top):
+                    b(s*(r-shift),(a+end)/2,low,width,end-a,high-low,col)
         b(0,d-.031,.025,2*r,.06,h-.10,ivory)
         if self.name=='人民理发店':b(-r+.122,2.371,.021,.178,1.23,h-.11,jade)
         b(0,d-.073,.02,2*r,.028,1.12,self.tone)

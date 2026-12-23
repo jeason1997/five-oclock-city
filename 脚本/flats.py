@@ -1,14 +1,10 @@
-"""南向实开窗住宅。用局部坐标组合不同的家属楼户型，窗台、隔墙和家具共享楼层标高。"""
+"""多面实开窗住宅。用局部坐标组合不同的家属楼户型，窗台、隔墙和家具共享楼层标高。"""
 from math import sin, cos, tau
 from random import Random
+import flat_wings
 
 # 地坪到吊顶 2.66 米，窗洞对齐原立面的中心和上下沿。
-STEP = 2.85
-SLAB = .10
-HEAD = 2.66
-SILL = .685
-TOP = 2.255
-WALL = .16
+from flat_wings import STEP, SLAB, HEAD, SILL, TOP, WALL
 ASH = '#68564B'
 OAK = '#965E42'
 WALNUT = '#573D33'
@@ -43,6 +39,7 @@ class Room:
         self.rng = Random(seed)
         self.cloth = self.rng.choice(COVER)
         self.on = False
+        self.outside = 0
 
     def p(self, x, y, z):
         return self.x + x * self.sign, self.y + y, self.z + z
@@ -289,7 +286,8 @@ class Room:
                 for size,z,hue in ((.098,.018,ALMOND),(.052,.021,CYAN)):
                     self.g.poly([self.p(.63*side+u*size,yy+v*size,z)
                                  for u,v in ((-1,0),(0,-1),(1,0),(0,1))],hue)
-        for i,hue in enumerate((GREEN,'#7F9095',RUST)):
+        # 沙发靠窗时，墙上的三联画随实墙一起让位。
+        for i,hue in enumerate(() if self.outside==-1 else (GREEN,'#7F9095',RUST)):
             yy=y+(i-1)*.482
             b(-a+.108,yy,1.37,.187,.413,.648,WALNUT)
             b(-a+.211,yy,1.406,.02,.361,.579,PAPER)
@@ -406,9 +404,10 @@ class Room:
         b(a-.45,2.498,.875,.329,.561,.009,CYAN)
         b(a-.261,2.925,.858,.047,.045,.349,IRON)
         b(a-.375,2.925,1.177,.244,.045,.037,IRON)
-        b(a-.138,2.572,1.526,.181,1.278,.734,GREEN)
-        for i in range(3):
-            b(a-.248,2.16+i*.41,1.573,.041,.377,.627,ENAMEL)
+        if self.outside != 1:
+            b(a-.138,2.572,1.526,.181,1.278,.734,GREEN)
+            for i in range(3):
+                b(a-.248,2.16+i*.41,1.573,.041,.377,.627,ENAMEL)
         for k in range(6):
             self.g.poly([self.p(u,r-1.73+.115*k+v,.008) for u,v in
                          ((-.253,0),(.799,0),(.799,.11),(-.253,.11))],
@@ -435,9 +434,6 @@ def open_floor(g, name, x, y, w, d, j, base, c, style, bays, pitch, cat):
         b(((near+far)/2, y0+WALL/2, base+(top+bottom)/2), (far-near, WALL, top-bottom), c)
     if center is not None:
         b((x, y0+WALL/2, base+(top+bottom)/2), (width, WALL, top-bottom), c)
-    for side in (-1, 1):
-        b((x+side*(w/2-WALL/2), y, base+STEP/2), (WALL, d-2*WALL, STEP), c)
-    b((x, y+d/2-WALL/2, base+STEP/2), (w, WALL, STEP), c)
     b((x, y, base+SLAB/2), (w-2*WALL, d-2*WALL, SLAB), '#927D68')
     cap = STEP-SLAB-HEAD
     b((x, y, base+STEP-cap/2), (w-2*WALL, d-2*WALL, cap), '#C3B59F')
@@ -450,17 +446,9 @@ def open_floor(g, name, x, y, w, d, j, base, c, style, bays, pitch, cat):
     z = base+SLAB
     try:
         g.group('33 住宅内景', f'{name} · {j+1:02}层分户')
-        # 南卧室、起居室和厨餐间面对内廊。进深足够时，背面再隔出北屋。
-        north = rear+1.56
-        if d > north+1.88:
-            b((x, y0+north, z+HEAD/2), (w-.32, .11, HEAD), paint)
-            for k in range(1, bays):
-                if k % 2:
-                    b((left+pitch*k, y0+(north+.055+d-WALL)/2, z+HEAD/2),
-                      (.12, d-WALL-north-.055, HEAD), plaster)
-            for k in range(0, bays, 2):
-                b((left+pitch*(k+.5), y0+north-.087, z+1.022),
-                  (.893, .064, 2.044), ASH)
+        # 侧墙和北墙的开窗位置跟分户共用同一组轴线。
+        flat_wings.build(g, name, j+1, x, y0, z, w, d, c, style, bays, rear, seed,
+                         plaster, paint)
         shift = seed % 4
         for i in range(1, bays):
             # 相邻的起居室与餐厅共用一道宽门洞，门楣沿用原分色墙。
@@ -491,7 +479,12 @@ def open_floor(g, name, x, y, w, d, j, base, c, style, bays, pitch, cat):
             mirror = (i+j)%2
             if kind == '起居室' and i+1 < bays and i+1 != center:
                 mirror = False
+            # 冰箱和大衣柜靠内墙，端户的第二扇窗留给灶台或床头。
+            outside = -1 if i==0 else 1 if i==bays-1 else 0
+            if outside and kind in ('厨房','卧室'):
+                mirror = outside == -1
             room = Room(g, xx, y0, z, pitch, rear, seed+i*11, mirror)
+            room.outside = outside*room.sign
             state = rng.random()
             room.lamp(kind, rng.random() < .37)
             room.doorway(plaster, paint, WALL if i == 0 else 0, WALL if i == bays-1 else 0)

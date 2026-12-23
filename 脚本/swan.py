@@ -1,5 +1,6 @@
 """天鹅无线电厂。双层试制车间夹住通行层，东端与工人影院串联。"""
 from math import pi, sin, cos, hypot
+import public_rooms
 
 
 def build(g):
@@ -39,39 +40,10 @@ def build(g):
     def oval(x, y, z, rx, ry, n=28):
         return [(x + rx*cos(i*2*pi/n), y + ry*sin(i*2*pi/n), z) for i in range(n)]
 
-    def steelwindow(x, y, z, w, h, cols, rows, side=0, lit=False):
-        # side=-1 为西面，+1 为东面，0 为正立面。
-        def pane(u, v, d, a, b, c, mat):
-            if side:
-                box(x+side*d, y+u, z+v, c, a, b, mat)
-            else:
-                box(x+u, y-d, z+v, a, c, b, mat)
-        pane(0, 0, 0.04, w, h, .10, shade if lit else '#425457')
-        for i in range(cols+1):
-            pane(w*(i/cols-.5), 0, .115, .067, h+.05, .08, iron)
-        for i in range(rows+1):
-            pane(0, h*(i/rows-.5), .106, w+.05, .066, .09, iron)
-        pane(0, -.5*h-.07, .14, w+.19, .135, .28, stone)
-        if lit:
-            for i in range(cols//2):
-                pane(w*((2*i+1)/cols-.5), .31*h, .098, w*1.42/cols, .079, .01, lamp)
-
-    # 地铁贯通标高 15.70 至 21.10。两端完全放空，内墙仅设检修灯。
+    public_rooms.factory(g)
     part('预制梁柱与红砖车间')
-    box(-39, 7.07, 7.68, 21.16, 14.36, 15.36, brick)
     for z in (.28, 3.88, 7.65, 11.44, 15.41):
         box(-39, 7.07, z, 21.46, 14.62, .34, grey)
-    for f in range(4):
-        z = 2.04 + 3.78*f
-        for j in range(4):
-            x = -46.95 + 5.30*j
-            steelwindow(x, -.11, z, 4.41, 2.48, 5, 2, lit=(f+j) % 3 == 0)
-        for j in range(3):
-            for side in (-1,1):
-                steelwindow(-39 + 10.58*side, 2.36+j*4.66, z, 3.74, 2.48, 4, 2, side, f == 2)
-            box(-46+j*7, 14.29, z, 5.91, .13, 2.43, shade)
-            for k in range(5):
-                box(-48.55+j*7+k*1.28, 14.37, z, .08, .12, 2.45, iron)
     for i in range(5):
         box(-49.56+i*5.28, -.21, 7.73, .36, .34, 15.46, stone)
     box(-39, 11.84, 18.395, 21.2, 5.38, 5.79, grey)
@@ -89,11 +61,9 @@ def build(g):
             box(x, y, 18.39, .51, .54, 5.84, stone)
 
     part('锯齿天窗与试制车间')
-    box(-41.91, 1.14, 16.95, 15.24, 4.51, 3.0, brick)
     box(-41.91, 1.14, 18.47, 15.56, 4.78, .16, stone)
     for i in range(4):
         x = -49.53+i*3.81
-        steelwindow(x+1.90, -1.115, 16.94, 3.22, 2.07, 4, 2, lit=i!=1)
         g.extrude([(x,-1.10,18.49),(x+3.80,-1.10,18.49),(x+3.80,-1.10,20.99)],
                   (0,4.58,0), blue)
         g.extrude([(x-.08,-1.3,18.51),(x+3.83,-1.3,21.06),
@@ -102,9 +72,7 @@ def build(g):
             ht = 2.46*j/4
             box(x+3.75*j/4,-1.17,18.49+ht/2, .08,.14,ht, iron)
         g.beam((x,-1.19,18.51), (x+3.83,-1.19,21.02), .074, iron)
-    box(-31.35, 1.42, 18.425, 5.99, 4.04, 5.95, '#BCC9B4')
     box(-31.35, 1.42, 21.39, 6.14,4.36,.22, green)
-    steelwindow(-31.35,-.6,16.74,4.95,1.62,5,2,lit=True)
     g.text('无线电厂',(-31.35,-.66,20.14),1.09,oxide)
     g.text('试制车间',(-31.35,-.66,18.87),.87,oxide)
 
@@ -171,10 +139,8 @@ def build(g):
     part('试制车间 · 挑窗')
     g.extrude([(-43.2,-1.18,23.46), (-43.2,3.0,21.58), (-43.2,3.0,23.5)],
               (7.9,0,0),stone)
-    box(-39.25,.95,24.47,7.95,4.27,2.11,stone)
-    steelwindow(-39.25,-1.185,24.54,7.59,1.56,8,2)
-    for s in (-1,1):
-        steelwindow(-39.25+s*3.975,.76,24.54,3.52,1.56,4,2,s)
+    public_rooms.dispatch(g)
+    part('试制车间 · 挑窗')
     box(-39.25,.89,25.74,8.32,4.71,.44,green)
     box(-39.25,.89,25.96,8.47,4.84,.10,mint)
     for i in range(1,8):

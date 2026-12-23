@@ -69,11 +69,11 @@ def pier(g,p,r=.56):
     x,y,z=p
     g.cyl((x,y,(z-.45)/2),r,z-.45,'#A29A87',10)
     g.cyl((x,y,z-.8),r*1.6,.72,'#B6AA97',10)
-def portal(g,p,w=3,side=0):
+def portal(g,p,w=3,side=0,overhang=0):
     x,y,z=p
     g.box((x,y,z+1.42),(.37,w,2.85) if side else (w,.37,2.85),dark)
     g.box((x,y,z+1.42),(.41,.1,2.85) if side else (.1,.41,2.85),stone)
-    g.box((x,y,z+2.92),(2,w+.5,.25) if side else (w+.5,2,.25),green)
+    g.box((x+.8*overhang,y,z+2.92),(2,w+.5,.25) if side else (w+.5,2,.25),green)
     g.box((x,y,z+2.54),(.44,w*.8,.12) if side else (w*.8,.44,.12),'#FFE696*2')
 def front(g):
     # 戏院出口、医院南门和百货露台共用同一座人行桥。两边各有落地梯。

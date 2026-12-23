@@ -1,4 +1,5 @@
 """东埠游乐宫。百货楼顶游园，西接门诊廊桥，北接旧城步廊。"""
+import public_rooms
 from math import pi, tau, sin, cos, hypot, ceil
 
 
@@ -34,23 +35,20 @@ def build(g):
                 box(a+(u-a)*i/5,b+(v-b)*i/5,z+i*.84+.48,.1,.1,1.2,metal)
 
     def shops(x,y,z,label,w,bg,light):
-        box(x,y,z+1.95,w,4,3.9,stone)
-        box(x,y-2,z+1.4,w-.44,.13,2.78,glass)
-        for xx in (x-w*.28,x,x+w*.28):
-            box(xx,y-2.14,z+1.4,.095,.19,2.8,ivory)
+        previous=g.cur
+        public_rooms.amusement_shop(g,x,y,z,label,w,bg)
+        g.group(*previous)
         box(x,y-2.7,z+2.82,w,1.58,.18,bg)
         box(x,y-3.4,z+3.38,w,.22,1.14,bg)
         box(x,y-3.49,z+2.86,w,.12,.095,light)
         g.text(label,(x,y-3.55,z+3.41),min(.78,(w-.28)/len(label)),light)
 
+    public_rooms.fun_base(g)
     part('游乐宫 · 下沉入口与跨街平台')
     # 沿街二层、三层露台与顶层轮座分别相接，西面步道不封死。
-    box(74.5,-4,4.12,35,25,8.24,pink)
     box(74.5,-4,8.24,35,25,.32,ivory)
-    box(80,.05,10.45,24,18.3,4.1,teal)
     box(80,.05,12.44,24.28,18.6,.32,ivory)
     for j in range(7):
-        box(69.75+3.4*j,-9.11,10.24,3.23,.16,2.98,glass)
         box(69.75+3.4*j,-9.21,11.54,3,.1,.09,ice)
     box(80,-9.55,12.26,24.9,1.4,.36,tile)
     box(80,-10.27,12.29,24.9,.1,.098,coral)
@@ -64,8 +62,7 @@ def build(g):
     # 宽阶上到售票层，二跑侧向抵达平台。
     box(75.5,-16.86,2.1,13,.75,4.2,tile)
     flight(75.5,-24.8,0,10.6)
-    box(75.5,-16.62,5.81,13,.28,3.2,glass)
-    for i in range(9):
+    for i in (0,1,2,3,5,6,7,8):
         box(69.57+1.48*i,-16.86,5.73,.09,.18,3.05,ivory)
     box(75.5,-17.3,7.48,14.6,2.56,.36,red)
     box(75.5,-18.56,8.02,14.6,.24,1.31,red)
@@ -84,14 +81,16 @@ def build(g):
     cx, cy = 62.65,-14.8
     for j in range(4):
         z = 8.4+3.3*j
-        g.cyl((cx,cy,z+1.66),4.78,3.32,teal,20)
-        g.cyl((cx,cy,z+1.73),4.83,1.81,glass,20)
+        previous=g.cur
+        public_rooms.disco(g,cx,cy,z,j)
+        g.group(*previous)
         g.cyl((cx,cy,z+.36),5.15,.65,tile,20)
         g.cyl((cx,cy,z+.19),5.2,.12,ice if j%2 else ivory,20)
         for k in range(20):
             a = k*tau/20
             g.cyl((cx+4.8*cos(a),cy+4.8*sin(a),z+1.73),.075,1.91,ivory,6)
-    g.cyl((cx,cy,6.18),4.69,4.86,teal,20)
+    g.cyl((cx,cy,8.28),4.69,.4,teal,20)
+    g.cyl((cx,cy,4.04),4.69,.32,teal,20)
     g.cyl((cx,cy,21.6),5.15,.41,ivory,20)
     g.cyl((cx,cy,22.6),3.59,1.9,tile,20)
     for xx in (61,64.4):
@@ -117,21 +116,17 @@ def build(g):
             (63.25,11.7,10.5,13.6,8,0,ivory,teal),
             (90.63,11.9,14.7,12.3,11,0,pink,ivory),
             (95.0,-9,6.2,21.3,6,0,tile,red)]:
-        box(x,y,bottom+1.55*h,w,d,3.1*h,body)
-        box(x,y,bottom+3.1*h,w+.48,d+.48,.33,stone)
-        for j in range(h):
+        previous=g.cur
+        public_rooms.lodging(g,x,y,w,d,h,body)
+        g.group(*previous)
+        front=y-d*.5 if x==95 else 9.32
+        box(x,(front+y+d*.5)*.5,bottom+3.1*h,w+.48,y+d*.5-front+.48,.33,stone)
+        for j in range(1,h):
             z = bottom+3.1*j
-            for s in (-1,1):
-                box(x,y+s*d*.5,z+1.8,w-.86,.18,1.94,glass)
-                for k in range(int(w/2.45)):
-                    xx = x-w*.5+1+k*2.45
-                    box(xx,y+s*(d*.5+.09),z+1.8,.19,.22,2.1,body)
-                for k in range(int(d/3)):
-                    box(x+s*w*.5,y-d*.5+1.9+k*3,z+1.7,.23,2.31,1.69,glass)
-            box(x,y-d*.5-.26,z+.51,w+.19,.75,.59,band)
+            box(x,front-.26,z+.51,w+.19,.75,.59,band)
             if w>12:
-                g.cyl((x+3.52,y-d*.5,z+.23),2.64,.39,ivory,14)
-                g.cyl((x+3.52,y-d*.5,z+.73),2.49,.8,tile,14)
+                g.cyl((x+3.52,front,z+.23),2.64,.39,ivory,14)
+                g.cyl((x+3.52,front,z+.73),2.49,.8,tile,14)
     box(95,-20.1,10.6,3.4,.7,14.9,teal)
     g.text('金龍遊戲機',(95,-20.56,10.6),2.4,ice,True)
     box(95,-21,3.02,6.44,3.08,.56,red)
@@ -178,7 +173,14 @@ def build(g):
         for p in (-.63,.63):
             g.beam((x,y,z),(x+p,y,z-.49),.062,metal)
         box(x,y,z-.55,1.95,1.68,.22,col)
-        box(x,y,z-1.08,1.61,1.41,1.02,glass)
+        corners=[(x+u*.81,y+v*.71) for u,v in [(-1,-1),(1,-1),(1,1),(-1,1)]]
+        for k,(u,v) in enumerate(corners):
+            a,b=corners[k-1]
+            g.glaze([(a,b,z-1.45),(u,v,z-1.45),(u,v,z-.66),(a,b,z-.66)])
+            box(u,v,z-1.055,.06,.06,.79,metal)
+        for s in (-1,1):
+            box(x+s*.54,y,z-1.41,.37,1.31,.11,ivory)
+            box(x+s*.72,y,z-1.25,.08,1.31,.36,col)
         box(x,y,z-1.76,1.86,1.6,.63,col)
         box(x,y-.77,z-1.38,1.73,.09,.13,ivory)
     # 售票亭和轮前候车棚，均在轮缘扫掠范围外。

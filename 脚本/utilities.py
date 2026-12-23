@@ -23,6 +23,11 @@ def obstacles(g):
         ff.extend(tuple(base+i for i in f) for f in faces)
     # 字牌在 emit 才会转为网格，提前为其保留轮廓，不将文字当承重立面。
     mesh_faces=len(ff)
+    # 玻璃不是接线盒的安装基面，也不能让导线穿过玻璃进入室内。
+    for pane in g.panes:
+        base=len(vv)
+        vv.extend(pane)
+        ff.append(tuple(range(base,base+len(pane))))
     for _,label,pos,h,_,vertical,angle in g.signs:
         dx=Vector((cos(angle),sin(angle),0))*(.59*h*(1 if vertical else len(label))+.32)
         dz=UP*(.59*h*(len(label) if vertical else 1)+.24)
@@ -108,6 +113,14 @@ def build(g,debug=False):
         # 第一个立面必须正对探测方向，底座和箱体覆盖范围也要有墙体支承。
         hit,n,face,dist=tree.ray_cast(p,direction,reach)
         if hit is None or face>=mesh_faces or dist<3 or n.dot(direction)>-.99:return
+        # 配电箱及其瓷瓶不得挡住立体招牌，从正面保留可视净空。
+        for _,label,pos,h,_,vertical,angle in g.signs:
+            rel=hit-pos
+            if abs(rel.z-.94)>.62*h*(len(label) if vertical else 1)+1.48:
+                continue
+            if abs(rel.x*cos(angle)+rel.y*sin(angle))>.62*h*(1 if vertical else len(label))+.76:
+                continue
+            if -.9 < rel.x*sin(angle)-rel.y*cos(angle) < 2.41:return
         tangent=direction.cross(UP)
         for h,t in [(-.09,.18),(-.11,-.18),(-1.25,.40),(-1.84,-.40),(-2.04,0)]:
             q,_,face,_=tree.ray_cast(p+UP*h+t*tangent,direction,dist+.30)

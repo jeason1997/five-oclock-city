@@ -1,6 +1,6 @@
 """南站的两层换乘厅、波形客运月台与上盖宿舍。"""
 from math import sin,cos,pi
-from routes import portal
+import train_rooms
 
 
 def build(g):
@@ -26,26 +26,7 @@ def build(g):
         for i in range(1,n):
             b(x-w*.5+w*i/n,y+.12*sg,z,.11,.13,h,cream)
 
-    part('客运南站 · 两层换乘厅')
-    # 西端通百货，北端天桥跨街去游乐宫，站房长边面向首末站。
-    b(62,-49,6.06,8.04,8.1,12.12,cream)
-    b(77,-44.5,6,22,17,12,sand)
-    b(92.99,-43.5,5.92,10.02,15,11.84,jade)
-    for z in (2.08,6.21,10.25):
-        strip(72,-53.055,z,26,2.8,14)
-        if z<9: b(58,-49,z,.15,6.9,2.74,glass)
-        if z<10:
-            strip(82,-36,z,30,2.89,16,True)
-        else:
-            strip(70.14,-36,z,6.02,2.39,4,True)
-            strip(88,-36,z,18,2.39,10,True)
-        strip(92.5,-51,z,9.41,2.41,5)
-        b(97.99,-43.5,z,.21,13,2.52,glass)
-    for ii,(x,y,w,d) in enumerate(((62,-49,8.52,8.46),(77,-44.5,22.67,17.47),(93,-43.5,10.52,15.44))):
-        for z in (4,8,12.1):
-            b(x,y,z+ii*.023,w,d,.37,green if z<10 else cream)
-    portal(g,(58,-49,9),3.3,1)
-    portal(g,(76,-36,9),3.3)
+    train_rooms.bus_hall(g)
     b(93,-52.05,.29,10,2.1,.32,sand)
     b(72,-53.31,9.46,27.67,.48,3.01,red)
     g.text('城南公共汽车总站',(72,-53.62,9.5),2.42,cream)
@@ -61,13 +42,19 @@ def build(g):
     # 比主楼低一截的飞檐调度舱。
     X,Y=91.8,-48.7
     for z,r,h,c in ((12.47,4.2,.45,green),(14.49,3.1,3.7,sand),
-                     (16.54,5.56,.55,cream),(17.99,5.2,2.52,glass),
+                     (16.54,5.56,.55,cream),
                      (19.56,5.81,.7,green),(20.01,5.39,.21,cream)):
-        g.cyl((X,Y,z),r,h,c,16)
+        # 西侧与宿舍紧邻，挑檐到达墙边即收口。
+        if r>4.8:
+            g.extrude([(X+max(-4.804,r*cos(i*pi/8)),Y+r*sin(i*pi/8),z-h*.5) for i in range(16)],
+                      (0,0,h),c)
+        else:
+            g.cyl((X,Y,z),r,h,c,16)
     for i in range(16):
         u,v=cos(i*pi/8),sin(i*pi/8)
-        g.beam((X+u*2.83,Y+v*2.83,13.79),(X+u*5.26,Y+v*5.26,16.46),.26,sand)
-        b(X+u*5.2,Y+v*5.2,17.99,.21,.21,2.56,cream)
+        g.beam((X+u*2.83,Y+v*2.83,13.79),(X+max(-4.548,u*5.26),Y+v*5.26,16.46),.26,sand)
+        b(X+u*4.68,Y+v*4.68,17.99,.21,.21,2.56,cream)
+    train_rooms.dispatch(g,X,Y)
     for x in (90.4,94.1):
         b(x,-48.5,21.44,.21,.3,3.15,iron)
     b(92.25,-48.52,22.96,8.21,.42,3.62,green)
@@ -129,22 +116,6 @@ def build(g):
     def bus(i,y,c,code):
         part(code+' 路 · 南站始发')
         x=60.5+5*i
-        b(x,y,1.62,2.54,9.81,2.03,cream)
-        b(x,y,1.03,2.59,9.83,.93,c)
-        b(x,y,1.69,2.62,9.83,.17,c)
-        b(x,y,2.94,2.58,9.8,.82,cream)
-        b(x,y,3.28,2.47,9.53,.35,c)
-        b(x,y,3.51,1.43,3.27,.24,sand)
-        for s in (-1,1):
-            for j in range(7):
-                b(x+1.27*s,y-4.15+1.38*j,2.33,.09,1.21,1.02,glass)
-            for dy in (-3.02,3.02):
-                g.beam((x+s*.88,y+dy,.69),(x+s*1.36,y+dy,.69),.53,'#292929',12)
-                g.beam((x+s*1.36,y+dy,.69),(x+s*1.39,y+dy,.69),.28,sand,12)
-            b(x,y+4.91*s,2.31,2.36,.075,1.04,glass)
-            b(x,y+4.95*s,.72,2.54,.15,.19,iron)
-            b(x+.88*s,y-4.97,1.14,.37,.13,.2,light)
-        b(x,y-4.96,3.07,1.5,.08,.4,iron)
-        g.text(code,(x,y-5.04,3.06),.35,cream)
+        train_rooms.bus(g,x,y,.144,c,code)
     for j,y,c,number in [(0,-63.68,red,'12'),(2,-65.28,green,'65'),(3,-63.37,'#BF8139','9'),(6,-65.63,red,'103'),(7,-64.45,green,'23')]:
         bus(j,y,c,number)

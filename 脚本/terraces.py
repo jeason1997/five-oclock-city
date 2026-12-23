@@ -5,6 +5,7 @@ from routes import stairs, rail
 
 
 def build(g):
+    import annex,civil
     cream='#D1C4AA'; green='#789B90'; pink='#BD8B7B'; blue='#3B676B'
     gray='#8F887D'; ochre='#BC9268'; dark='#323E43'; red='#9C4034'; steel='#57483F'
     bulb='#FFCD88*1.25'; light='#EDDDAB'
@@ -19,7 +20,8 @@ def build(g):
         def p(l,t,b):return x+u*l-v*t,y+v*l+u*t,z+b
         def rect(l,t,b,m,n,f,col):
             g.extrude([p(l+i*m,t+j*n,b) for i,j in [(-.5,-.5),(.5,-.5),(.5,.5),(-.5,.5)]],(0,0,f),col)
-        rect(0,0,0,w,d,h-.15,c)
+        public=annex.tower(g,label+' '+sign,x,y,z,w,d,h,c,a,style,3.16,back)
+        if not public:rect(0,0,0,w,d,h-.15,c)
         rect(0,0,h-.55,w+.71,d+.71,.55,cream)
         for side in range(4):
             L,D=(w,d) if side%2==0 else (d,w)
@@ -34,15 +36,16 @@ def build(g):
             for j in range(k):
                 b=j*step
                 if (z+b<0 or side==2 and not front) and j%4:
-                    panel(0,.06,b+.72,L-1.17,step*.52,rng.choice(panes))
+                    col=rng.choice(panes)
+                    if not public:panel(0,.06,b+.72,L-1.17,step*.52,col)
                     continue
                 for i in range(n):
                     q=(i+.5-n/2)*pitch
                     col=bulb if rng.random()<.021 else rng.choice(panes)
-                    panel(q,.08,b+.63,pitch*(.94 if style else .69),step*.61,col)
+                    if not public:panel(q,.08,b+.63,pitch*(.94 if style else .69),step*.61,col)
                     if front:
                         panel(q,.13,b+.7,.116,step*.58,gray)
-                        if style==2 and i==1:
+                        if not public and style==2 and i==1:
                             strip(q,.61,b,pitch,1.36,.72,green)
                             strip(q,.66,b+.71,pitch-.2,1.29,step-.71,dark)
                             for f2 in [-1,0,1]:panel(q+f2*pitch*.28,1.36,b+.68,.105,step-.68,gray)
@@ -147,8 +150,8 @@ def build(g):
     # 向街挑出一层冰室，以楼顶雨棚接入主楼。
     part('登云邨 · 机电招待所')
     for x,y in [(-108,-41),(-108,30),(-113,41)]:
-        box(x,y,121.08,7.88,5.62,3.48,cream)
-        box(x,y-2.85,121.45,7.35,.19,2.31,dark)
+        civil.levels(g,'机电招待所门店'+str(y),x,y,121.08,7.88,5.62,1,cream,
+                     '食堂' if y==30 else '百货',1,3.48)
         box(x,y-3.32,123.76,8.39,2.22,.32,red)
     for x,y,h,t in [(-108,-41,121,'洗印'),(-108,30,121,'茶楼'),(-113,41,121,'门市部')]:
         box(x,y-4.32,h+2.81,6.44,.25,.98,cream)

@@ -5,6 +5,7 @@ from routes import rail
 
 
 def build(g):
+    import high_rooms as hr
     rnd=Random(7508)
     shell='#D8CEB0'; stone='#BBAF99'; sand='#D1BFA3'; red='#A04234'
     rust='#70463B'; teal='#40746F'; mint='#89B1A4'; rose='#B5776D'
@@ -23,9 +24,14 @@ def build(g):
     def sign(text,x,y,z,w,h,col,west=False,ink=shell):
         b(x,y,z-h/2,.52 if west else w,w if west else .52,h,col)
         g.text(text,(x-.31*west,y-.31*(not west),z),min(w,h)*.76 if max(w,h)/len(text)>min(w,h) else max(w,h)/len(text)*.82,ink,h>w,-pi/2 if west else 0)
-    def house(x,y,z,w,d,levels,c,mode=0,pitch=3.16):
+    def house(x,y,z,w,d,levels,c,mode=0,pitch=3.16,use=None):
         h=levels*pitch
-        b(x,y,z,w,d,h,c)
+        if use:
+            for k in range(levels):
+                kind='泳校' if use=='游泳学校' and k%2==0 else ('机房' if k%4==0 else '办公')
+                hr.workshop(g,use,x,y,z+k*pitch,w,d,pitch-(.56 if k==levels-1 else 0),c,kind,k)
+        else:
+            b(x,y,z,w,d,h,c)
         b(x,y,z+h-.56,w+.81,d+.81,.57,sand)
         for face,(u,v,l,dp) in enumerate(((1,0,w,d),(0,1,d,w),(-1,0,w,d),(0,-1,d,w))):
             def p(a,j,t):return (x+u*a+v*(dp*.5+j),y+v*a-u*(dp*.5+j),t)
@@ -34,6 +40,7 @@ def build(g):
                 g.poly([p(aa,j,t),p(bb,j,t),p(bb,j,t+H),p(aa,j,t+H)],col)
             n=max(2,round((l-.7)/(4.3 if mode==2 else 3.35)));dx=(l-1)/n
             for k in range(levels):
+                if use:continue
                 zz=z+pitch*k
                 if mode==2:
                     stripe(0,.04,zz+.65,l-.88,pitch*.61,panel if k%3 else dark)
@@ -122,6 +129,21 @@ def build(g):
         def ring(a,b,k):
             return [(138+i*a,55+j*b,k) for i,j in [(-1,-.78),(-.69,-1),(.69,-1),(1,-.78),(1,.78),(.69,1),(-.69,1),(-1,.78)]]
         p=ring(w,d,z);q=ring(t,u,z+h)
+        if z==257.5:
+            room=hr.Hall(g,'东山民航 · 大翼调度席',138,55,z,h)
+            hr.shell(g,[s[:2] for s in p],z,h,mint,.77,.52,3.7,[s[:2] for s in q])
+            room.control(24,22)
+            for k in (-1,1):
+                for j in range(4):
+                    room.console(13*k,-34+20*j)
+                room.console(8*k,37)
+                room.b(0,k*21,0,16,6,room.h,teal)
+                for j in (-1,1):
+                    room.b(0,k*21+j*3,.06,2.2,.18,2.71,iron)
+                    room.b(0,k*21+j*3,2.85,3.1,.26,.38,light)
+                    for i in (-1,1):room.rack(5.41*i,k*21+3.26*j,3.485,False,-j)
+            room.finish()
+            return
         g.poly(p[::-1],stone);g.poly(q,color)
         for j in range(8):
             g.poly([p[j-1],p[j],q[j],q[j-1]],color)
@@ -164,7 +186,7 @@ def build(g):
     house(128,-35,148,32,42,6,red,2,3.5)
     house(146,-32,148,16,37,7,sand,0,3)
     house(161.5,-15,148,9,29,7,stone,0)
-    house(131,3,148,33,13,8,teal,1)
+    house(131,3,148,33,13,8,teal,1,use='游泳学校')
     sign('游泳学校',113.72,3,161,10,3.55,teal,True)
     for s in [-1,1]:
         for i in range(5):
@@ -179,7 +201,10 @@ def build(g):
         g.poly([pt(i*tau/64,a,b,z) for i in range(64)],c)
     for z,a,d,h,e,f,c in [(166,17,19,5,23,26,stone),(171,23,26,1,24,27,teal),
             (172,23,26,4,24,27,dark),(176,24,27,2,25,28,shell),(178,25,28,3,26,29,teal)]:
-        band(x,y,z,a,d,h,e,f,c,64)
+        if z==172:
+            hr.sports(g)
+        else:
+            band(x,y,z,a,d,h,e,f,c,64)
     for i in range(64):
         angle=tau*i/64
         line(pt(angle,22.84,25.84,171.8),pt(angle,24.1,27.1,176.1),.14,stone)
@@ -188,6 +213,13 @@ def build(g):
     b(x,y,181.02,18,27,.05,'#357C87')
     for j in range(-3,4):
         b(x+j*2.38,y,181.08,.15,26,.035,'#AFD9C8')
+        b(x+j*2.38,y-13.66,181,.46,.56,.512,teal)
+        b(x+j*2.38,y-13.66,181.51,.71,.84,.157,shell)
+    for k in (-1,1):
+        for j in (-12,-6,0,6,12):
+            b(x+k*10.51,y+j,181,1.043,2.82,.85,shell)
+            b(x+k*10.51,y+j,181.85,1.08,2.89,.087,mint)
+            b(x+k*11.53,y+j,181,.76,.73,.55,red)
     for j in range(7):
         a=17+j*1.05;d=20+j*1.1;z=181+.53*j
         for i in range(32):
@@ -233,7 +265,12 @@ def build(g):
     for k in range(4):
         a=k*pi/2+.5
         line((153.5+4*cos(a),3+4*sin(a),217),(153.5+9*cos(a),3+9*sin(a),226),.8,stone)
-    discs(153.5,3,224,[(5,0),(5,11,stone),(1,11.5,shell),(4,12.3,panel),(1,12.5,shell),(2,8.4,red)])
+    discs(153.5,3,224,[(5,0),(5,11,stone),(1,11.5,shell)])
+    room=hr.Hall(g,'体工大队 · 竞赛记分室',153.5,3,230,4)
+    hr.shell(g,hr.oval(153.5,3,11.5,11.5,28),230,4,shell,.79,.34,top=hr.oval(153.5,3,12.3,12.3,28))
+    room.control(14,14)
+    room.finish()
+    discs(153.5,3,234,[(12.3,0),(1,12.5,shell),(2,8.4,red)])
     for i in range(24):
         a=i*pi/12
         line((153.5+11.5*cos(a),3+11.5*sin(a),230),(153.5+12.5*cos(a),3+12.5*sin(a),234),.14,shell)
@@ -324,7 +361,7 @@ def build(g):
     for x in [141,157]:
         for y in [-88,-79]:b(x,y,193,1.74,1.64,5.4,shell)
     slab(149,-83,198.27,22,16,1.33,shell,2)
-    house(149,-83,199.6,20,14,11,teal,2)
+    house(149,-83,199.6,20,14,11,teal,2,use='环翠邨水务所')
     house(145,-82,234.36,10,12,4,sand,1)
     sign('水务所',149,-90.43,219,8.29,18.5,red)
     for y in [-85,-80]:
@@ -338,11 +375,19 @@ def build(g):
 
     # 升降机把体育场屋面和行李街串起来，楼梯口临着公交站。
     name('东山 · 公共升降机')
-    b(110,15.1,118,6,6.5,35,sand)
+    b(110,15.1,118,6,6.5,4.9,sand)
+    b(110,15.1,127,6,6.5,21,sand)
     b(110,15.1,152.9,7,7.8,.8,teal)
-    for x in (109,111):
-        b(x,18.4,122.9,1.83,.15,3.14,panel)
-        b(x,11.84,148,1.83,.15,3.14,panel)
+    for z,k in [(122.9,1),(148,-1)]:
+        room=hr.Hall(g,'公共升降机 · '+('上站' if k<0 else '下站'),110,15.1,z,4.1 if k>0 else 4.9)
+        hr.shell(g,hr.rect(110,15.1,6,6.5),z,4.1 if k>0 else 4.9,sand,.46,.97,2.1,doors=(2 if k>0 else 0,))
+        for u in [-1.32,1.32]:
+            room.b(u,0,0,2.56,.24,3.34,teal)
+            for t in [-1,1]:room.b(u+t*.449,.156*k,0,.884,.14,2.49,stone)
+            room.b(u,.173*k,2.68,.937,.115,.392,iron)
+            room.b(u,.241*k,2.72,.16,.041,.22,light)
+        room.lamp(0,k*1.48)
+        room.finish()
     for j in range(6):
         b(106.9,15.1,124+j*4,.35,3,1.85,dark)
     for x in (108,112):

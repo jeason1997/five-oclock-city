@@ -1,7 +1,7 @@
 """山城中街。南街以街面、屋顶公园和高层骑楼交织，后巷用跨楼高架串起。"""
 from math import pi,tau,sin,cos,hypot
 from random import Random
-import elephant
+import elephant,civil
 from routes import rail,stairs,walk,pier,portal
 stone='#B3A692';cream='#DBD0AE';red='#A73F36';rose='#BB827B';teal='#488180';jade='#82ABA2';iron='#514D45';glass='#354851';milk='#E4D9C3';bronze='#8B573F';gold='#FFD08A*1.3';blue='#385974'
 
@@ -43,10 +43,25 @@ def build(g,house,shop,blade):
         for j in range(n):
             h=z+j*step
             bay(h+.16,r+.21,.32,milk)
-            bay(h+.55,r,.72,c)
-            bay(h+step*.64,r-.19,step-.92,glass)
-            for i in range(1,8):
-                a=pi*i/8;g.cyl((x+(r-.16)*cos(a),y-(r-.16)*sin(a),h+step*.64),.065,step-.92,stone,5)
+            if back is None:
+                bay(h+.55,r,.72,c)
+                bay(h+step*.64,r-.19,step-.92,glass)
+                for i in range(1,8):
+                    a=pi*i/8;g.cyl((x+(r-.16)*cos(a),y-(r-.16)*sin(a),h+step*.64),.065,step-.92,stone,5)
+                continue
+            # 实开窗的房间外做通透的弧形阳台。圈梁、栏板、竖梃只沿圆边，不能封死后面的窗。
+            from math import acos
+            arc=acos((y-back)/(r-.14))
+            def rim(k,height,dr=0):
+                a=arc*(k/4-1)
+                return x+(r-.14+dr)*sin(a),y-(r-.14+dr)*cos(a),h+height
+            for i in range(9):
+                g.beam(rim(i,.32),rim(i,step),.049,stone,6)
+                if i==8:continue
+                g.extrude([rim(k,.32,dr) for k,dr in
+                           [(i,-.055),(i,.112),(i+1,.112),(i+1,-.055)]],(0,0,.53),c)
+                g.beam(rim(i,.87),rim(i+1,.87),.052,stone,6)
+                g.glaze([rim(i,.86),rim(i+1,.86),rim(i+1,step),rim(i,step)])
         bay(z+n*step+.06,r+.2,.27,cream)
     def garden(x,y,z,n):
         box(x,y,z,n*1.3,1,.58,cream)
@@ -65,8 +80,7 @@ def build(g,house,shop,blade):
     def kiosks(x,y,z,n):
         for j in range(n):
             x0=x+j*3.3
-            box(x0,y,z,3.19,3.4,2.7,rnd.choice([cream,stone,jade,rose]))
-            box(x0,y-1.73,z+.7,2.92,.16,1.76,glass)
+            civil.booth(g,x0,y,z,3.19,3.4,2.7,rnd.choice([cream,stone,jade,rose]),key=j)
             col=[red,teal,blue,bronze][j%4]
             for k in range(6):
                 u=x0-1.6+k*.54
@@ -105,8 +119,8 @@ def build(g,house,shop,blade):
     roundbay(8.8,-62.07,0,10,2.35,cream,back=-61.95)
     stairs(g,'公园斜巷',(-4,-71,.1),(-4,-54,10),4)
     shop('公园书店',2.18,-68,0,7.84,9,7.5,teal,cream)
-    walk(g,'家属楼通公园',[(-2,-52,10),(2,-52,10)],3)
-    portal(g,(.41,-52,10),3,1)
+    walk(g,'家属楼通公园',[(-2,-52,10),(.50,-52,10)],3)
+    portal(g,(.29,-52,10),3,1,overhang=-1)
     walk(g,'药铺上层廊道',[(-25,-55.96,10),(-25,-53.9,10)],3)
     # 百货三层是一条贯通总站与主街的公共街道，楼上为餐厅和公寓。
     shop('友谊百货商店',37,-51,0,35,17.6,9,'#942F39',rose)
@@ -126,15 +140,15 @@ def build(g,house,shop,blade):
         g.cyl((x0,-48,29.46),2.6,4,teal)
         g.cyl((x0,-48,31.55),2.7,.26,stone)
     tower('南街典当行',14.5,-40.6,9,10.3,5,'#D3BF9C',2)
-    walk(g,'屋顶典当巷',[(11.3,-55,11.4),(19.6,-55,9)],2.18)
+    walk(g,'屋顶典当巷',[(11.51,-55,11.4),(19.6,-55,9)],2.18)
     walk(g,'百货职工天街',[(18.8,-44,11.4),(20.2,-44,11.4)],2.5,'glass')
     part('棚市与肉菜市场')
-    box(33,-68,0,41,10,4.3,cream)
+    civil.levels(g,'南街肉菜市场',33,-68,0,41,10,1,cream,'菜场',1,4.3)
     box(33,-68,4.3,41.5,10.4,.24,teal)
     for j in range(5):
         xx=16.6+j*8.2
         g.extrude([(xx-4.1,-73,4.43),(xx,-73,6.54),(xx+4.1,-73,4.43)],(0,10,0),[teal,red,'#CD9344'][j%3])
-        box(xx,-73,.2,7.63,.13,3.73,glass)
+        box(xx,-73.05,3.92,7.63,.13,.21,cream)
     sign('南街肉菜市场',33,-73.4,4.42,17,1.88,red)
     kiosks(14.35,-60,0,2)
     g.offset=(0,0,0)
@@ -150,8 +164,8 @@ def build(g,house,shop,blade):
     sign('新村招待所',-71,1.2,38,3.4,17.2,red,cream,True)
     diagonals(-91,-10.4,23.19,6)
     for z in [8.55,22.8,34.2]:
-        walk(g,'西里廊街 '+str(z),[(-86.1,14,z),(-82.6,14,z)],2.7,'glass' if z>10 else 'open')
-    walk(g,'浴池联络天桥',[(-86.7,-13,11.4),(-79.4,-13,11.4)],2.8,'truss')
+        walk(g,'西里廊街 '+str(z),[(-85.9,14,z),(-82.6,14,z)],2.7,'glass' if z>10 else 'open')
+    walk(g,'浴池联络天桥',[(-86.5,-13,11.4),(-79.4,-13,11.4)],2.8,'truss')
     walk(g,'少年宫后连廊',[(-70,6,20),(-66,6,20)],2.5,'glass')
     part('西里棚市')
     kiosks(-94,-23.2,0,4)
@@ -188,10 +202,10 @@ def build(g,house,shop,blade):
     roundbay(43,28.44,5.7,16,2.22,rose,back=28.55)
     for i in range(3):box(17+i*5,26.26,0,.7,1.14,35,cream)
     sign('医科夜校',22,25.5,30.86,13,2.85,cream,red)
-    walk(g,'收发室至宿舍',[(-6.1,38,37.05),(.1,38,37.05)],2.42,'glass')
-    walk(g,'电报传输廊',[(-4,30,11.4),(.1,30,11.4)],2.4,'truss')
-    walk(g,'校舍通医院',[(29.4,31,14.25),(32.7,31,14.25)],2.8)
-    walk(g,'家属廊街',[(11.4,35,22.8),(15,35,22.8)],2.55,'truss')
+    walk(g,'收发室至宿舍',[(-6.1,38,37.05),(0,38,37.05)],2.42,'glass')
+    walk(g,'电报传输廊',[(-4,30,11.4),(0,30,11.4)],2.4,'truss')
+    walk(g,'校舍通医院',[(29.4,31,14.25),(32.5,31,14.25)],2.8)
+    walk(g,'家属廊街',[(11.95,35,22.8),(15,35,22.8)],2.55,'truss')
     walk(g,'邮局职工通勤桥',[(-19.9,40,49),(-26,47.65,49)],2.7,'glass')
     # 抬高的道路从后片区双子楼的架空层钻出，下面还有一层服务巷。
     for xx,_,n,col in [(-24,-17,7,stone),(91,84,5,'#B39A85')]:
@@ -229,7 +243,7 @@ def build(g,house,shop,blade):
     tower('工人疗养院',62,72,20,15,20,'#C09488',3)
     tower('工人疗养院 · 南楼',82,71,17,14,17,stone,2)
     part('屋顶阳台与蓄水塔')
-    roundbay(31,65.0,14.25,18,2.74,cream)
+    roundbay(31,63.94,14.25,18,2.74,cream,back=64.05)
     sign('东方宾馆',23,63.37,54,4.13,17,red,gold,True)
     roundbay(-7,63.72,11.4,16,2.85,jade)
     for x,y,z,r in [(42,72,40,4.9),(-23,69,57,4)]:
@@ -312,8 +326,7 @@ def build(g,house,shop,blade):
     pier(g,(-19,-10.7,17.1))
     part('影院外街 · 悬挑放映室')
     box(-19,-12.3,16.54,7.68,5.92,.56,stone)
-    box(-19,-12.3,17.1,7.35,5.76,3.91,cream)
-    box(-19,-12.3,18.35,7.44,5.83,1.96,glass)
+    civil.levels(g,'悬挑放映室',-19,-12.3,17.1,7.35,5.76,1,cream,'电讯',1,3.91)
     box(-19,-12.3,21,8,6.23,.43,teal)
     for dx in [-3.5,3.5]:
         line((-19+dx,-15.6,13.8),(-19+dx,-11,16.73),.22,iron,5)
@@ -329,12 +342,17 @@ def build(g,house,shop,blade):
         box(x,-15.32,0,.32,.36,4.3,cream)
         box(x,-14.22,17.83,.32,1.83,.18,iron)
     box(47,-14.81,4.12,11,3.1,.34,teal)
-    box(47,-14.6,0,4.2,2,4.12,glass)
+    for s in (-1,1):
+        x=47+2.1*s
+        g.glaze([(x,y,z) for y,z in [(-15.6,0),(-13.52,0),(-13.52,4.12),(-15.6,4.12)]])
+        box(x,-15.6,0,.073,.081,4.12,teal)
+        box(x,-14.6,.92,.1,2,.12,teal)
+    box(47,-15.55,2.55,4.28,.19,.58,teal)
+    t('门 诊', (47,-15.67,2.85),.46,milk)
     for i in [-1,1]:box(49+1.9*i,-14.1,18.3,.21,1.22,.26,iron)
     # 俱乐部、车间和影楼的屋顶处理成台阶和跨楼食堂，向街巷悬挑。
     part('俱乐部顶 · 职工食堂')
-    box(-43,-11,11.77,11.23,8.83,3.58,jade)
-    box(-43,-11,12.72,11.33,8.92,1.9,glass)
+    civil.levels(g,'职工食堂',-43,-11,11.77,11.23,8.83,1,jade,'食堂',1,3.58)
     box(-43,-11,15.35,12.28,9.52,.28,teal)
     for x in range(-48,-37,2):box(x,-15.52,12.7,.15,.23,2,cream)
     sign('职工食堂',-44,-15.71,14.98,8.2,1.63,cream,red)
@@ -368,10 +386,11 @@ def build(g,house,shop,blade):
     g.offset=(0,0,0)
     # 交错两层的空中茶室跨过内院。
     g.offset=(0,12,17.1)
-    walk(g,'医科夜校上空的屋顶餐厅',[(11.95,33,42.75),(32.8,33,42.75)],5.15,'glass')
+    part('屋顶餐厅 · 横跨两楼')
+    civil.levels(g,'医科夜校上空的屋顶餐厅',22.25,33,42.62,20.5,5.15,1,cream,'食堂',1,3.07)
     part('高空餐厅外挑观景窗')
     for x in [16,28]:box(x,33,34.57,1.4,3.3,8.13,cream)
-    roundbay(22,30.41,42.39,1,3.2,cream,3.3)
+    roundbay(22,30.41,42.39,1,3.2,cream,3.3,back=30.48)
     sign('风味餐厅',22,27,43,9,1.71,red,gold)
     part('东侧翼楼与邮局连廊')
     for xi,yi,hi in [(6,35,60.22),(92,37,37.42),(62,72,57.37)]:
@@ -385,15 +404,15 @@ def build(g,house,shop,blade):
         g.extrude([(x-w*.5,y-d*.5,z),(x-w*.5,y,z+3.55),(x-w*.5,y+d*.5,z)],(w,0,0),stone)
     part('护士楼平台')
     for z in [8.55,19.95,31.35,42.75]:
-        box(46.93,40,z-.23,3.1,12.9,.24,cream)
+        box(46.99,40,z-.23,2.98,12.9,.24,cream)
         rail(g,(48.36,33.6,z),(48.36,46.4,z))
         garden(46.9,46.04,z,1)
         for k in range(4):
             a,v=(35,44.5) if k%2==0 else (44.5,35)
             zz=z+k*2.85
             stairs(g,'护士楼疏散梯',(47,a,zz),(47,v,zz+2.85),1.66)
-            box(46.88,v+(.78 if v>a else -.72),zz+2.62,2.94,1.56,.23,cream)
-            portal(g,(45.49,v+(.78 if v>a else -.72),zz+2.85),1.4,1)
+            box(46.925,v+(.78 if v>a else -.72),zz+2.62,2.85,1.56,.23,cream)
+            portal(g,(45.71,v+(.78 if v>a else -.72),zz+2.85),1.4,1,overhang=1)
     part('屋顶晒台与交错顶棚')
     for x,y,z,w in [(28,67,65.92,10),(-92,1,43.12,9),(4,31,60.22,8),(39,38,51.67,10),(-76,8,51.67,11)]:
         g.offset=(0,12,17.1) if y>22 else (0,0,0)

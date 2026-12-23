@@ -1,5 +1,6 @@
 """工人电影院。正面朝负 Y，轨道从放映厅正下方穿过。"""
 from math import pi, sin, cos
+import public_rooms
 
 
 def build(g):
@@ -23,51 +24,14 @@ def build(g):
         g.box(((x0+x1)/2, (y0+y1)/2, (z0+z1)/2),
               (x1-x0, y1-y0, z1-z0), color)
 
-    def window(x, y, z, w, h, nx, nz, side=False, lit=()):
-        """以立面中心为锚点，通用的钢框高窗。"""
-        def pane(u, v, a, b, d, t, mat):
-            pos = (x+side*d, y+u, z+v) if side else (x+u, y-d, z+v)
-            size = (t, a, b) if side else (a, t, b)
-            g.box(pos, size, mat)
-        pane(0, 0, w+.1, h+.1, .03, .08, dark)
-        dx, dz = w/nx, h/nz
-        for i in range(nx):
-            for j in range(nz):
-                mat = (glass, glass, skyglass, '#303C40', '#465251')[(i*11+j*7) % 5]
-                if (i,j) in lit:
-                    mat = '#F9BE73*1.25'
-                pane(dx*(i+.5)-w/2, dz*(j+.5)-h/2, dx-.08, dz-.08, .079, .03, mat)
-        for i in range(0, nx+1, 2):
-            pane(i*dx-w/2, 0, .092, h+.08, .112, .084, rust)
-        for j in range(0, nz+1, 2):
-            pane(0, j*dz-h/2, w+.08, .07, .112, .078, iron)
-        pane(0, -h/2-.085, w+.34, .17, .18, .40, cement)
-
-    # 首层底座与车道下的四层街铺，前后立面均无悬空布景。
+    public_rooms.cinema_base(g)
     part('低区 · 售票处与商业裙房')
-    block(-27,-2.4, 2.9,22, 0,15.34, cement)
-    block(-26.8,-2.08, 2.42,21.92, 0,.7, shadow)
     block(-26.95,-2, 2.34,21.96, 3.58,4.0, mint)
     for z in (7.6,11.3,15.14):
         block(-27,-2.06, 2.43,22, z-.18,z+.12, plaster)
-    for j in range(3):
-        for i in range(3):
-            window(-22.3+i*7.65,2.9, 5.67+j*3.72,6.55,2.35,6,2,
-                   lit=((0,0),(1,0)) if i==j else ())
-        for i in range(3):
-            window(-2.4,6.6+i*5.97,5.67+j*3.72,5.2,2.35,4,2, True)
     for x in (-26.45,-18.5,-10.9,-2.98):
         g.box((x,2.63,9.6),(.56,.58,10.92),mint)
-    block(-26.44,-17.8, 2.37,3.1, .6,3.61, mint)
-    for k in range(3):
-        x = -25 + 2.44*k
-        window(x,2.37,1.7,1.65,1.29,2,1,lit=((1,0),) if k==2 else ())
-        for u in range(4):
-            g.box((x-.57+.38*u,2.17,1.76),(.035,.05,1.1),iron)
     g.text('售票处',(-22.45,2.30,2.96),.62,oxide)
-    window(-10.4,2.9,1.96,13.7,2.96,12,2)
-    for x in (-14.5,-10.4,-6.3):
-        g.box((x,2.61,1.72),(.07,.1,1.1),white)
     block(-17.85,-2.1, 2.04,3, 3.49,3.81, green)
     block(-17.4,-2.45, 2.09,2.17, 3.39,3.47, '#FCD992*2')
     block(-27,-2.17, 2.8,22, 15.3,15.55,shadow)
@@ -93,25 +57,28 @@ def build(g):
                ((-12.72,15.55),(-12.72,22.51),(-2.01,22.51),(-2.01,21.66),
                 (-9.75,21.66),(-10.57,21.54),(-11.27,21.14),(-11.88,20.32),(-12,19.7),(-12,15.55))],
               (0,.71,0),cement)
-    for z in (17.15,20.24):
-        window(-19.87,2.88,z,12.27,1.91,10,2)
     g.box((-11.81,2.48,20.84),(.18,.17,.22),'#FF3829*3')
 
+    public_rooms.cinema_upper(g)
     part('主楼 · 竖肋与侧面大堂')
-    block(-27,-2.35, 2.90,21.94,22.28,34.56,mint)
     block(-26.95,-2.1, 2.44,22,34.46,34.94,plaster)
     block(-26.62,-2.5, 2.86,21.5,34.94,35.18,shadow)
     # 前厅的高窗和深挑檐。
-    block(-27,-16.99, 2.7,3.21,15.55,35.31,green)
-    window(-21.03,2.7,25.47,6.48,17.28,6,10,lit=((0,3),(1,3),(2,1),(3,1)))
+    block(-27,-16.99, 2.7,3.21,15.55,22.48,green)
+    for i in range(4):
+        block(-24.29,-17.79,2.66,2.69,16.65+1.4*i,17.94+1.4*i,glass)
+    for i in range(11):
+        block(-24.29,-17.79,2.65,2.77,16.67+1.72*i,16.74+1.72*i,iron)
     for x in (-24.41,-22.21,-20.02,-17.8):
         pts = [(x,y,z) for y,z in
                ((2.12,16.4),(2.12,34.4),(3.4,35.36),(3.4,16.08))]
         g.extrude(pts,(.30,0,0),plaster)
     block(-26.96,-24.7,2.19,3.1,15.56,35.4,mint)
     g.text('工人电影院',(-25.8,2.13,25.1),1.52,oxide,vertical=True)
-    block(-2.62,-2.16,9.84,21.78,15.4,34.64,mint)
-    window(-2.16,16.98,25,8.28,15.93,8,10,True,((0,1),(1,1),(4,7),(5,7)))
+    block(-2.62,-2.16,9.84,21.78,15.4,22.58,mint)
+    block(-2.16,-2.1,12.84,21.12,17.03,22.22,glass)
+    for i in range(11):
+        block(-2.43,-2.03,12.84,21.12,17.03+1.59*i,17.1+1.59*i,iron)
     for k in range(5):
         y = 12.64+2.09*k
         pts = [(x,y,z) for x,z in
@@ -169,7 +136,9 @@ def build(g):
                 [(i,(i+1)%8,(i+1)%8+8,i+8) for i in range(8)],mat)
     shell(3.11,37.48,5.84,39.88,cement)
     g.extrude(ring(5.84,39.88),(0,0,.25),plaster)
-    shell(5.60,40.12,5.24,43.51,glass)
+    low,high=ring(5.60,40.12),ring(5.24,43.51)
+    for i in range(8):
+        g.glaze([low[i-1],low[i],high[i],high[i-1]])
     g.extrude(ring(5.57,43.49),(0,0,.55),cement)
     g.extrude(ring(5.37,44.03),(0,0,.08),shadow)
     for i,(u,v) in enumerate(shape):
@@ -190,14 +159,4 @@ def build(g):
     g.cyl((cx,cy,45.19),.085,1.53,iron)
     g.cyl((cx,cy,45.97),.15,.21,'#FD3B26*4')
 
-    part('后场 · 排练厅与宿舍背窗')
-    for j in range(8):
-        z = 2.28+j*4.17 - (.55 if j==3 else 0)
-        for i in range(3):
-            if i != 0 or j != 4:
-                window(-27,6.1+i*6.29,z,4.49,2.14,4,2,-1)
-            x = -22.5+i*8.05
-            g.box((x,22.04,z),(5.82,.12,2.16),glass)
-            g.box((x,22.09,z-1.14),(6.02,.31,.15),cement)
-            for k in (-2,-1,0,1,2):
-                g.box((x+1.02*k,22.12,z),(.085,.11,2.16),iron)
+    public_rooms.cinema_crown(g)

@@ -26,9 +26,15 @@ class Geometry:
         t=.19
         opening=min(h-.22,2.78)
         self.box((x,y,z+.045),(w,d,.09),c)
-        self.box((x,y,z+(h+opening)/2),(w,d,h-opening),c)
+        top=3.05 if h>=6.55 else h
+        self.box((x,y,z+(top+opening)/2),(w,d,top-opening),c)
+        from store_rooms import CORNER_WINDOWS,SHOP_FLOOR,wall_strips
+        window=CORNER_WINDOWS.get(name)
         for s in [-1,1]:
-            self.box((x+s*(w-t)/2,y,z+opening/2),(t,d,opening),c)
+            cut=window if window and window[0]==s else None
+            for a,b,low,high in wall_strips(cut,d,-SHOP_FLOOR,opening-SHOP_FLOOR):
+                self.box((x+s*(w-t)/2,y+side*(d-a-b)/2,z+SHOP_FLOOR+(low+high)/2),
+                         (t,b-a,high-low),c)
         self.box((x,y-side*(d-t)/2,z+opening/2),(w-2*t,t,opening),c)
         self.group('30 可拆店面',f'橱窗 {len(self.stores)+1:02} · {name}')
         ox,oy,oz=self.offset

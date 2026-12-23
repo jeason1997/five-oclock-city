@@ -1,7 +1,7 @@
 """米制街区占位。正面朝南。住宅按楼层划分实墙与可见内景，营业厅按门面方向布置。"""
 from math import sin,cos,pi,tau
 from random import Random
-import flats,store_rooms
+import flats,store_rooms,civil
 import routes,cinema,swan,buddha,elephant,tracks,palace
 ivory='#C9C1AA';dark='#394548';steel='#525154';aqua='#8AB6AE';pink='#C29589';red='#A64A3E';gray='#9A9994';cream='#E2D9B9'
 glass=['#394548','#455658','#526466','#37454D','#5B6764','#343A41']
@@ -22,7 +22,10 @@ def build(g):
         group(cat,name)
         h=floors*2.85
         opened=furnished.get(name,())
-        if not opened:
+        program=civil.use(name)
+        if program:
+            civil.levels(g,name,x,y,start,w,d,floors,c,program,style)
+        elif not opened:
             block(x,y,start,w,d,h,c)
         else:
             bays=max(2,int(w/3.15))
@@ -42,23 +45,29 @@ def build(g):
                 pos=(x+cos(a)*(depth/2+v)-sin(a)*u,y+sin(a)*(depth/2+v)+cos(a)*u,z+start)
                 b(pos,(l,q,r) if side in [0,3] else (q,l,r),col)
             bays=max(2,int(width/3.15));pitch=width/bays
-            if style==2 and not side:
+            if not program and style==2 and not side:
                 facade(0,.04,h/2,pitch*(.89 if bays%2 else .18),.33,h,'#6D766F')
             for j in range(floors):
                 z=1.57+j*2.85
-                if style==1 or (style==3 and j%4==2):
+                # 西岸两座宿舍贴墙共用楼缝。接壤面不设窗，也不向邻楼里挑阳台。
+                joined=(name=='西岸宿舍南翼' and side==3) or (name=='西岸宿舍' and side==0 and j<8)
+                if not joined and not (program and not side and (not j or program in ('候车','教室'))) and (style==1 or (style==3 and j%4==2)):
                     facade(0,.08,z-1.15,width+.15,.23,.37,aqua if style==1 else red)
                 for i in range(bays):
                     u=(i+.5)*pitch-width/2
                     if style==2 and not side and i==bays//2 and bays%2:
-                        if j%2:
-                            line((x,y-d/2-.1,z),(x,y-d/2-.26,z),1,cream,16)
-                            line((x,y-d/2-.25,z),(x,y-d/2-.30,z),.79,dark,16)
+                        if not program and j%2:
+                            cz=z+start
+                            line((x,y-d/2-.1,cz),(x,y-d/2-.26,cz),1,cream,16)
+                            line((x,y-d/2-.25,cz),(x,y-d/2-.30,cz),.79,dark,16)
                             facade(0,.33,z,1.68,.08,.08,ivory)
                         continue
                     col=rnd.choice(glass) if rnd.random()>.055 else rnd.choice(['#F8BD7F*0.75','#FFDA99*0.65','#AFDCDD*0.52'])
                     win=pitch*(.71 if style!=1 else .91)
-                    if side or j+1 not in opened:
+                    # 保持整座城市的随机序列。实开窗层由室内分间生成侧窗和背窗。
+                    if program or joined or (side and j+1 in opened):
+                        continue
+                    if j+1 not in opened:
                         facade(u,.012,z,win,.105,1.57,col)
                     if not front or side==3:continue
                     facade(u,.088,z,.095,.085,1.6,'#998879')
@@ -68,12 +77,12 @@ def build(g):
                         facade(u,.77,z-.49,win+.17,.076,.58,c)
                     if style!=1 and not side:
                         facade(u,.13,z-.84,win+.28,.32,.12,cream)
-                    if style in (0,3) and i%3==0 and j>0:
+                    if style in (0,3) and i%3==0 and j>0 and not (name=='邮工宿舍' and not side and j>=3 and i==0):
                         facade(u,.4,z-1,win+.25,1,.22,c)
                         facade(u,.84,z-.51,win+.25,.13,.88,c if style==0 else aqua)
                         if j%3==0:facade(u,.65,z+1.03,win+.52,1.36,.1,'#47677B')
                     elif (j*2+i)%5==0:
-                        facade(u+win*.26,.24,z-.64,.79,.46,.51,cream)
+                        facade(u+win*.26,.24,z-(1.083 if j+1 in opened else .64),.79,.46,.51,cream)
         if front and floors>6:
             xx=x+.29*w
             g.cyl((xx,y,start+h+1.28),1.14,2.02,'#969B99')
@@ -83,14 +92,12 @@ def build(g):
         body=g.cur
         g.shop_shell(name,x,y,z,width,depth,h,col)
         yy=y-depth/2
-        for j in range(max(1,int(h/3.3))):
-            if j: g.group(*body)
-            q=z+1.55+3.3*j
-            b((x,yy-.07,q),(width-.4,.16,2.35),'#314349')
-            for i in range(int(width/2)+1):
-                b((x-width/2+.25+(width-.5)*i/int(width/2),yy-.18,q),(.11,.15,2.5),ivory)
-            b((x,yy-.18,q+.81),(width-.4,.09,.097),'#FAC17C*1.4')
+        # 首层门窗由店内模块统一开洞，店铺二层沿用原有开间。
         g.group(*body)
+        if h>=6.55:
+            n=max(1,int((h-3.05)/3.06))
+            role='食堂' if name in ('美都冰室','金城快餐') else '俱乐部' if name=='南華戲院' else '百货'
+            civil.levels(g,name+'楼上',x,y,z+3.05,width,depth,n,col,role,1,(h-3.05)/n)
         # 大门头由街道模块统一生成，避免与原有门楣叠字。
         if name in ('南華戲院','友谊百货商店'):return
         b((x,yy-.33,z+h-.48),(width+.16,.48,1.07),signed)
@@ -131,9 +138,9 @@ def build(g):
     group('08 家属院','轨道东洞口')
     block(22,11.5,14.25,16,19,1.42,gray)
     block(22,11.5,21.06,16,19,.40,gray)
-    block(22,15,15.66,16,12,5.4,gray)
+    tracks.east_station(g)
     block(22,11.5,21.42,16,19,.11,gray)
-    block(22,3,15.66,16,2,5.4,ivory)
+    block(19.825,3,15.66,11.65,2,5.4,ivory)
     block(25.5,6.5,15.67,.3,5,5.39,'#21232A')
     building('人民医院 · 病房',43,11,21,18,16,'#BCB9A8',1,True)
     building('人民医院 · 门诊',47,-7,11,13,8,'#C2A99A',0,True)
@@ -157,13 +164,13 @@ def build(g):
     blade('百樂門',14.5,-21.45,22,'#294140','#FA5836*3')
     blade('彩扩',-28,-18,16.79,red,ivory);blade('五金',-53,-12,19,'#376064',ivory)
     blade('配镜',42,-15,15,cream,'#254756')
-    bridge('东侧天桥',29,33,9,32,2,True)
+    bridge('东侧天桥',29.94,32.58,9,32,2,True)
     bridge('影院后廊',-3,-.43,14,26,2,True)
-    bridge('上层走廊',9,15,14,34,2,True)
-    bridge('厂区连接廊',-39,-35,-9,11,2.2,True)
-    bridge('铁路维护天桥',-4,15,10.8,11.1)
+    bridge('上层走廊',9.41,14.06,14,34,2,True)
+    bridge('厂区连接廊',-38.09,-36.30,-9,11,2.2,True)
+    bridge('铁路维护天桥',-4,14.07,10.8,11.1)
     for j in [17,37]:
-        bridge('医院后巷'+str(j),29,33,15,j,1.9,True)
+        bridge('医院后巷'+str(j),29.94,32.56,15,j,1.9,True)
     routes.front(g)
     # 竹棚架与信号塔，暂用杆件标记尺度
     group('10 连廊与管线','棚架')

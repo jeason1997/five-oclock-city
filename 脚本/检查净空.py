@@ -46,11 +46,11 @@ def check(scene):
                 problems.append((obj.name, f'前方遮挡 {blocked/len(rays):.1%}', other.name))
 
     def room(obj, home):
-        # 只取营业厅和南向居室的净空，避让门框、楼板与窗台的结构收边。
+        # 覆盖营业厅和住宅的整层进深，避让门框、楼板与窗台的结构收边。
         a, b = boxes[obj]
         if home:
             lo = (a[0]+.1, a[1]+.18, a[2]+.12)
-            hi = (b[0]-.1, a[1]+4.14, a[2]+2.5)
+            hi = (b[0]-.1, b[1]-.12, a[2]+2.5)
         else:
             lo = (a[0]+.145, a[1]+.19, a[2]+.11)
             hi = (b[0]-.145, b[1]-.19, a[2]+2.43)
@@ -72,6 +72,71 @@ def check(scene):
             if any(target.ray_cast(*r)[0] is not None for r in rays):
                 problems.append((obj.name, '室内净空', other.name))
 
+    # 从成品玻璃网格反查外墙，能同时发现实墙、暗色占位片和内衬挡住窗洞的情况。
+    # 只测窗框到内墙皮这段路径，屋内的窗帘保持原有开合状态。
+    panes = []
+    for obj in boxes:
+        if obj.users_collection[0].name != '40 透光玻璃':
+            continue
+        for face in obj.data.polygons:
+            points = [obj.matrix_world @ obj.data.vertices[i].co for i in face.vertices]
+            a, b = [Vector(tuple(f(s) for s in zip(*points))) for f in (min, max)]
+            axis = 0 if b.x-a.x < .002 else 1 if b.y-a.y < .002 else None
+            if axis is not None and b.z-a.z > .65:
+                panes.append((axis, (a+b)*.5, b-a))
+
+    counts = [0, 0, 0, 0]
+    def windows(obj, home):
+        a, b = boxes[obj]
+        if home:
+            # 外窗物件的界限包含侧窗台挑出的 20.4 厘米，南侧墙身在原建筑上。
+            x0,x1,y0,y1 = a[0]+.204,b[0]-.204,a[1]-.16,b[1]-.204
+            if obj.name.startswith('西岸宿舍南翼 '):
+                y1=b[1]
+        else:
+            x0,x1,y0,y1 = a[0]-.2,b[0]+.2,a[1],b[1]
+        solids = [other for other in nearby(obj,.42)
+                  if other.users_collection[0].name != '40 透光玻璃']
+        solids.append(obj)
+        sides = [0]*4
+        for axis, p, size in panes:
+            if not (a[2] < p.z < b[2] and x0 < p.x < x1 and y0 < p.y < y1):
+                continue
+            # 商业单测山墙的新增橱窗。正门有多扇推拉门，另做室内净空检查。
+            if not home and axis:
+                continue
+            distances = (p.x-x0,x1-p.x,p.y-y0,y1-p.y)
+            face = min(range(4),key=distances.__getitem__)
+            if distances[face] > .125 or face//2 != axis:
+                continue
+            sides[face] += 1
+            direction = Vector((1,0,0) if not axis else (0,1,0))
+            if face%2:
+                direction.negate()
+            cross = 1-axis
+            rays = []
+            for s,t in product((-.32,-.13,.13,.32),(.38,.61)):
+                pt = p-direction*(.26+distances[face])
+                pt[cross] += size[cross]*s
+                pt.z += size.z*(t-.5)
+                rays.append((pt,direction,.424 if home else .54))
+            for other in solids:
+                lo,hi=boxes[other]
+                if (lo[2]>p.z+.3 or hi[2]<p.z-.3 or lo[axis]>p[axis]+.4 or hi[axis]<p[axis]-.4 or
+                    lo[cross]>p[cross]+size[cross]*.5 or hi[cross]<p[cross]-size[cross]*.5):
+                    continue
+                target = tree(other)
+                if sum(target.ray_cast(*r)[0] is not None for r in rays) >= 6:
+                    problems.append((obj.name,'西东南北'[face]+'窗遮挡',other.name,tuple(round(v,2) for v in p)))
+        if home:
+            if not all(sides[:3]) or (not sides[3] and not obj.name.startswith('西岸宿舍南翼 ')):
+                problems.append((obj.name,'缺少开窗方向',sides))
+            counts[0]+=sides[2]
+            counts[1]+=sum(sides[:2])
+            counts[2]+=sides[3]
+        else:
+            counts[3]+=sum(sides)
+
     signs = shops = floors = 0
     for obj in boxes:
         cat = obj.users_collection[0].name
@@ -81,10 +146,16 @@ def check(scene):
         elif cat == '38 铺面内装':
             shops += 1
             room(obj, False)
+            windows(obj, False)
+        elif cat == '33 住宅内景' and obj.name.endswith('层外窗'):
+            windows(obj, True)
         elif cat == '33 住宅内景' and obj.name.endswith('分户'):
             floors += 1
             room(obj, True)
     print(f'已抽查 {signs} 个招牌文字物件、{shops} 个营业厅、{floors} 层住宅。')
+    print('已核对住宅南窗 %s 扇、侧窗 %s 扇、北窗 %s 扇、店铺侧窗 %s 扇。'%tuple(counts))
+    if not all(counts) or counts[3]<5:
+        problems.append(('未找到全部窗组',counts))
     for entry in problems:
         print('请复核', *entry)
     if problems:
@@ -95,4 +166,9 @@ def check(scene):
 
 if __name__ == '__main__':
     import bpy
+    import sys
+    from pathlib import Path
+    sys.path.insert(0,str(Path(__file__).resolve().parent))
+    import 检查交通
     check(bpy.context.scene)
+    检查交通.check(bpy.context.scene)

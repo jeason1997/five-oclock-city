@@ -65,6 +65,22 @@ dt{font-weight:600;color:#fff}dd{margin:0;color:#d0d6d5;text-align:right}
 @media(max-width:410px){.brand b{display:none}.tools button{padding:0 6px}#bridge{font-size:12px}}
 @media(max-width:370px){.brand b,#views button span{display:none}.brand{padding:8px}.tools button{padding:0 6px}#views button{min-width:28px}}
 @media(max-height:460px){#stick,#lift{bottom:calc(var(--bottom) + 52px)}}
+.brand{position:relative}
+#rooms{position:absolute;top:calc(100% + 6px);left:-1px;display:flex;align-items:center;gap:2px;padding:4px}
+#rooms button{height:30px;font-size:13px;padding:0 10px}
+@media(max-width:920px){
+  header{flex-direction:column;align-items:flex-start}
+  header .tools{margin-left:0}
+  .brand:has(#rooms:not([hidden])){margin-bottom:46px}
+  #rooms button{padding:0 8px}
+}
+@media(max-width:370px){#rooms button{padding:0 7px}}
+@media(max-height:500px) and (min-width:645px){
+  header{flex-direction:row;align-items:flex-start}
+  .brand:has(#rooms:not([hidden])){margin-bottom:0}
+  .brand b,.tools span{display:none}
+  .tools .mode svg{display:block}
+}
 </style>
 </head>
 <body>
@@ -78,8 +94,15 @@ dt{font-weight:600;color:#fff}dd{margin:0;color:#d0d6d5;text-align:right}
     <b>五点钟</b><i class="line"></i>
     <button id="upper" title="上城与外围地标 G">上城</button>
     <button id="street" title="中街与下城 G">街巷</button>
-    <button id="inside" title="店铺与住宅 I">室内</button>
+    <button id="inside" title="室内漫游 I" aria-controls="rooms">室内</button>
     <button id="map" title="鸟瞰全城 M">全城</button>
+    <nav id="rooms" class="pane" aria-label="室内分区" hidden>
+      <button title="进入街铺与住宅" data-zone="2">街坊</button>
+      <button title="转角窗 C" data-zone="3">转角窗</button>
+      <button title="车站与交通 T" data-zone="4">交通</button>
+      <button title="学校、医院和工厂等 P" data-zone="5">公建</button>
+      <button title="地标内景 J" data-zone="6">地标</button>
+    </nav>
   </div>
   <div class="tools pane">
     <button id="bridge" title="切换同一区域的另一个视角 V" hidden>看全桥</button>
@@ -110,7 +133,9 @@ dt{font-weight:600;color:#fff}dd{margin:0;color:#d0d6d5;text-align:right}
     <dt>Q E</dt><dd>下降、上升</dd>
     <dt>Shift</dt><dd>按住加速</dd>
     <dt>触屏</dt><dd>左摇杆移动，右侧升降</dd>
-    <dt>I</dt><dd>进入室内组，按 V 看另一侧</dd>
+    <dt>I</dt><dd>回到室内，V 换另一侧</dd>
+    <dt>C / T</dt><dd>转角窗 / 交通</dd>
+    <dt>P / J</dt><dd>公建 / 地标</dd>
     <dt>G / M</dt><dd>切换上城与街巷 / 全城</dd>
     <dt>1 – 9 / 0</dt><dd>切换 10 个地点</dd>
     <dt>V</dt><dd>切换同区的另一机位</dd>
@@ -235,14 +260,19 @@ window.addEventListener('error',e=>{
   }
   const wide=i=>[1,11,20,21].includes(i);
   const alternate=i=>i%20<10?i+10:i-10;
-  const last=[0,20,40],groupOf=i=>Math.floor(i/20);
+  let indoor=2;
+  const last=[0,20,40,60,80,100,120],groupOf=i=>Math.floor(i/20);
   function select(i){
     if(!VIEWS[i])return;
     release();view=i;
     const group=groupOf(i),tab=i%10,alt=alternate(i);
     if(i!==1&&i!==11)last[group]=i;
     $('upper').setAttribute('aria-pressed',String(group===1));
-    $('inside').setAttribute('aria-pressed',String(group===2));
+    if(group>=2)indoor=group;
+    $('rooms').hidden=group<2;
+    $('inside').setAttribute('aria-pressed',String(group>=2));
+    $('inside').setAttribute('aria-expanded',String(group>=2));
+    for(const b of $('rooms').children)b.setAttribute('aria-pressed',String(+b.dataset.zone===group));
     const aerial=i===1||i===11;
     $('street').setAttribute('aria-pressed',String(group===0&&!aerial));
     $('map').setAttribute('aria-pressed',String(aerial));
@@ -252,14 +282,14 @@ window.addEventListener('error',e=>{
     const preset=VIEWS[i];
     eye=[...preset.eye];focus=[...preset.target];fov=preset.fov;
     // 窄屏优先保留完整的城市轮廓，同时限制广角变形。
-    if(wide(i)||i===12||group===2){
-      const minAspect=group===2 ? .78 : (i===1||i===11) ? .83 : 1.12;
+    if(wide(i)||i===12||group>=2){
+      const minAspect=group>=2 ? .78 : (i===1||i===11) ? .83 : 1.12;
       const factor=Math.max(1,minAspect*canvas.clientHeight/canvas.clientWidth);
-      fov=Math.min(group===2?89:105,2*Math.atan(Math.tan(fov*Math.PI/360)*factor)*180/Math.PI);
+      fov=Math.min(group>=2?89:105,2*Math.atan(Math.tan(fov*Math.PI/360)*factor)*180/Math.PI);
     }
     aim();
     Array.from(nav.children).forEach((b,n)=>{
-      const label=VIEWS[group===2&&n===tab?i:group*20+n].name;
+      const label=VIEWS[group>=2&&n===tab?i:group*20+n].name;
       b.querySelector('span').textContent=label;
       b.title=b.ariaLabel=((n+1)%10)+' · '+label;
       b.setAttribute('aria-pressed',String(tab===n));
@@ -327,7 +357,8 @@ window.addEventListener('error',e=>{
     $('mark').onclick=toggleMarks;
     $('map').onclick=()=>select(1);
     $('upper').onclick=()=>select(last[1]); $('street').onclick=()=>select(last[0]);
-    $('inside').onclick=()=>select(last[2]);
+    $('inside').onclick=()=>select(last[indoor]);
+    for(const b of $('rooms').children)b.onclick=()=>select(last[+b.dataset.zone]);
     $('bridge').onclick=()=>select(alternate(view));
     $('reset').onclick=()=>select(view);$('full').onclick=full;
     $('guide').onclick=()=>help($('help').hidden);$('close').onclick=()=>help(false);
@@ -379,7 +410,11 @@ window.addEventListener('error',e=>{
       if(e.repeat)return;
       if(/^(Digit|Numpad)[0-9]$/.test(k))select(groupOf(view)*20+(Number(k.slice(-1))||10)-1);
       if(k==='KeyM')select(1);
-      if(k==='KeyI')select(last[2]);
+      if(k==='KeyI')select(last[indoor]);
+      if(k==='KeyC')select(last[3]);
+      if(k==='KeyT')select(last[4]);
+      if(k==='KeyP')select(last[5]);
+      if(k==='KeyJ')select(last[6]);
       if(k==='KeyG')select(last[view>=20?0:1]);
       if(k==='KeyL')toggleMarks();
       if(k==='KeyB')select(view===12?2:12);

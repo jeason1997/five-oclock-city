@@ -6,6 +6,7 @@ from skyline import rink
 
 
 def build(g):
+    import high_rooms as hr
     stone='#CCBCA0'; pale='#D9CAAB'; amber='#F8C36D*1.4'
     deep='#324246'; blue='#32626C'; green='#75A098'; red='#9B4037'
     rose='#B37E6D'; beige='#A99886'; iron='#493B39'; gold='#CF8B40'
@@ -20,9 +21,26 @@ def build(g):
         for q in [-1,1]:
             g.box((x+u*.28,y+v*.28,z+q*(h/2-.26)),(.08,w,.18) if side%2 else (w,.08,.18),beige)
         g.text(name,(x+u*.33,y+v*.33,z),min(.75*h,.84*w/len(name)) if not vertical else min(.78*w,.84*h/len(name)),fg,vertical,a)
-    def flats(x,y,z,w,d,n,c,kind=0,step=3.22):
+    def flats(x,y,z,w,d,n,c,kind=0,step=3.22,rooms=None):
         end=z+step*n
-        b(x,y,z,w,d,n*step-.19,c)
+        if rooms:
+            for k in range(n):
+                if k not in rooms:
+                    b(x,y,z+k*step,w,d,step,c)
+                    continue
+                label,method,u,v,W,D=rooms[k]
+                h=step-.46 if k==n-1 else step
+                room=hr.Hall(g,label,u,v,z+k*step,h)
+                hr.shell(g,hr.rect(x,y,w,d),z+k*step,h,c,.704,.402,3.12,
+                         doors=(0,1) if not k else ())
+                if method=='餐厅':room.cafe(W,D)
+                if method=='阅览':room.cafe(W,D,True)
+                if method=='机房':room.control(W,D)
+                if method=='教室':room.offices(W,D)
+                if method=='礼堂':room.stage(W,D,2.5)
+                room.finish()
+        else:
+            b(x,y,z,w,d,n*step-.19,c)
         b(x,y,end-.46,w+.75,d+.76,.46,stone)
         for side in range(4):
             u=(1,0,-1,0)[side];v=(0,1,0,-1)[side]
@@ -37,6 +55,7 @@ def build(g):
                 for j in range(cnt):
                     a=(j+.5-cnt/2)*pitch
                     col=amber if rng.random()<.036 else rng.choice(glass)
+                    if rooms and k in rooms:continue
                     ribbon(a,.057,h+.78,pitch*(.94 if kind else .71),step*.59,col)
                     if kind and side in (0,1):
                         ribbon(a,.1,h+.72,.1,step*.62,beige)
@@ -119,7 +138,9 @@ def build(g):
     plaque('登雲邨',-109.68,-107.2,107.8,5.32,17,red,1,True)
     b(-112,-108,97.85,4.21,5,19.2,stone)
     part('西山 · 门洞里的餐厅和升降梯')
-    flats(-126,-129,97.83,20,10,4,green,1)
+    flats(-126,-129,97.83,20,10,4,green,1,rooms={
+        i:('登云邨 · 海燕冰室 %d'%(i+1),'餐厅' if i<3 else '阅览',-126,-129,18.9,9.74)
+        for i in range(4)})
     plaque('海燕冰室',-126,-134.43,109.14,18.6,3.52,blue)
     flats(-115,-64,97.83,17,12,3,rose)
     b(-106.4,-119,-95.95,5,9,193.95,beige)
@@ -147,7 +168,22 @@ def build(g):
             (-118,-5,19,91,236,5,stone),(-133,-12,70,17,258,4,green)]):
         part('机电设计院 · '+['广播器材','装配试验','学员宿舍','研究所','绘图楼','空中大礼堂','报务学校','少年活动站'][j])
         b(x,y,z-1,w+.86,d+.86,1,iron)
-        flats(x,y,z,w,d,n,c,2,3.55)
+        # 电梯核贯穿各翼，教室和机房布置在悬挑端，跨层斜撑避开前排座椅。
+        spaces=[
+            ('广播器材 · 联调席','机房',-121.8,-32,21,12),
+            ('装配试验 · 工位','教室',-119,25,21,12),
+            None,
+            ('研究所 · 终端室','教室',-150,-4,12,23),
+            ('绘图楼 · 设计室','教室',-116,-29,27,14),
+            ('空中大礼堂 · 讲堂','礼堂',-113,22,19,14),
+            ('报务学校 · 机房','教室',-118,20,12,25),
+            ('少年活动站 · 读书室','阅览',-106,-12,11,12)]
+        rooms=None
+        if spaces[j]:
+            label,method,u,v,W,D=spaces[j]
+            rooms={k:(label+' %d'%(k+1),method if k==2 else '教室',u,v,W,D)
+                   for k in range(1,n)}
+        flats(x,y,z,w,d,n,c,2,3.55,rooms)
         # 翼端斜托与窗间深肋。
         for s in (-1,1):
             for t in (-1,1):
@@ -216,7 +252,11 @@ def build(g):
         flats(-134,56,z,13,13,3,stone,2)
     b(-136,68,212.64,47,36,3.6,pale)
     for v in [-1,1]:g.beam((-142,68+11*v,183.3),(-117,68+11*v,213),1.51,stone,7)
-    cyl(-135,68,216.22,12,7.24,red)
+    room=hr.Hall(g,'西岭 · 无线电收讯机房',-135,68,216.26,7.2)
+    hr.shell(g,hr.oval(-135,68,12,12,20),216.26,7.2,red,1.04,1.31)
+    room.control(14,15)
+    for i in range(5):room.rack((i-2)*2.62,6.43,2.46,False)
+    room.finish()
     cyl(-135,68,223.46,8.55,10.5,stone)
     for a in range(16):
         u=a*tau/16
@@ -243,8 +283,11 @@ def build(g):
     flats(-149,-155,32.9,27,25,15,rose,1)
     flats(-115,-159,54.92,26,25,6,green)
     b(-132,-155,74.1,61,21,1.5,beige)
-    b(-129,-155,75.6,50,19,17.3,red)
-    b(-131,-164.65,76.9,44,.44,13,deep)
+    b(-129,-155,75.6,50,19,5.64,red)
+    room=hr.Hall(g,'红棉歌舞厅 · 舞池与乐台',-129,-155,81.24,11.66)
+    hr.shell(g,hr.rect(-129,-155,50,19),81.24,11.66,red,.71,1.47,4.1)
+    room.stage(46,18.5,8.8,True)
+    room.finish()
     for k in range(12):
         x=-153.5+4.1*k
         b(x,-165,76.76,.68,1.92,15.51,stone)
@@ -268,7 +311,8 @@ def build(g):
         cyl(x,-150,125.52+12*j,1.22,.04,deep)
     # 中街上方，青年工人宿舍从南岸向北挑出四层，再转向接入正街东楼。
     part('工会 · 青工公寓与连体大食堂')
-    flats(-25,-42.7,40.72,9.35,31.6,4,green,1)
+    flats(-25,-42.7,40.72,9.35,31.6,4,green,1,rooms={
+        i:('工会 · 第二食堂 %d'%(i+1),'餐厅',-25,-43.12,8.83,28.3) for i in range(4)})
     flats(-29.3,-22,40.72,12,13,4,stone,2)
     for x in [-29,-21.15]:
         g.beam((x,-56.6,34.91),(x,-48.1,40.9),.51,iron,5)

@@ -5,6 +5,7 @@ from skyline import restaurant
 
 
 def build(g):
+    import high_rooms as hr
     wall = '#C5AE93'
     stone = '#DCCBA8'
     shade = '#958575'
@@ -100,7 +101,7 @@ def build(g):
         box(x,y,z+h-.28,w+1.04,d+1.04,.28,stone)
         return z+h
 
-    def gallery(x,y,z,w,h,n):
+    def gallery(x,y,z,w,h,n,opening=None):
         # 一排带退口的拱窗，外层浅色石材拱圈，内层旧钢框。
         p=w/n
         for i in range(n):
@@ -108,7 +109,20 @@ def build(g):
             r=p*.43
             shoulder=z+h-r-.18
             a=[(u+r*cos(k*pi/14),y,shoulder+r*sin(k*pi/14)) for k in range(15)]
-            g.poly([(u-r,y,z),(u+r,y,z)]+a,rng.choice(glass))
+            tint=rng.choice(glass)
+            arch=[(u-r,y,z),(u+r,y,z)]+a
+            if opening:
+                low,high,full,c=opening
+                g.glaze(arch)
+                box(u,y+.09,low,p,.22,z-low,c)
+                for s in (-1,1):
+                    box(u+s*(r+p*.5)/2,y+.09,z,p*.5-r,.22,high-z,c)
+                    if i==0 and full>w:
+                        box(x+s*(w+full)*.25,y+.09,low,(full-w)/2,.22,high-low,c)
+                for v1,v2 in zip(a,a[1:]):
+                    g.poly([v1,v2,(v2[0],y,high),(v1[0],y,high)],c)
+            else:
+                g.poly(arch,tint)
             for k in range(14):
                 t=k*pi/14
                 def f(theta):
@@ -125,8 +139,8 @@ def build(g):
     part('展览街 · 台基和北坡')
     box(-52,124,126,164,49,2,shade)
     box(-51,124,128,166,50,1.2,stone)
-    box(-48,126,129.2,89,37,13.6,wall)
-    gallery(-48,107.4,130.4,84,10.6,12)
+    hr.exhibits(g)
+    gallery(-48,107.5,130.4,84,10.6,12,(129.2,142.8,89,wall))
     box(-48,125,142.75,91,40,1.25,stone)
     for i in range(12):
         box(-48,101.3+i*.51,129.2,32,.57,.22*(i+1),chalk)
@@ -143,20 +157,27 @@ def build(g):
     roof(-115,129,z,28.6,27,5.5,glaze)
     sign('曲艺社',-124,115.65,154,5.82,17,glaze,stone,True)
     box(-124,116.23,154.6,4.6,.79,15.8,shade)
-    z=house(-113,109,129.2,33,11,5,'#D2BA93',1)
-    gallery(-113,103.2,z-9,30,8,5)
+    z=146.95
+    house(-113,109,129.2,33,11,2,'#D2BA93',1)
+    room=hr.Hall(g,'大众剧场 · 旧曲艺社',-113,109,136.3,10.65)
+    hr.shell(g,hr.rect(-113,109,33,11),136.3,10.65,wall,1,1,skip=(0,))
+    room.stage(27,10.64,5.5)
+    room.finish()
+    gallery(-113,103.5,z-9,30,8,5,(136.3,z,33,wall))
     box(-113,109,z,35,13,.73,glaze)
     sign('大 众 剧 场',-113,102.36,z-14.6,24,4.38)
     box(-88,140,129.2,26,16,16,wall)
     part('档案库 · 装订车间与印刷楼')
-    z=house(7,131,129.2,25,28,17,'#95A398',1,3.35)
+    for k in range(3):
+        hr.workshop(g,'印刷厂',7,131,129.2+k*3.35,25,28,3.35,'#95A398','印刷',k)
+    z=house(7,131,139.25,25,28,14,'#95A398',1,3.35)
     sign('印刷厂',12,116.46,160,5.2,18,oxide,stone,True)
     for j in range(3):
         roof(6,121.8+9*j,z,25.8,8.8,3.74,glaze)
     for j in range(5):
         x=-.38+j*5.8
-        box(x,110,129.2,5.7,8,5.7,wall)
-        box(x,105.94,129.7,5.04,.21,3.43,glass[j])
+        hr.kiosk(g,'展览街 · '+['文具','图书','电器','洗印','照相'][j],x,110,129.2,5.7,8,5.7,wall,
+                 '照相' if j>=3 else ('电器' if j==2 else '图书'))
         box(x,105.12,133.1,5.75,2.55,.43,[glaze,oxide][j%2])
     sign('文具   图书   洗印   照相',11,105.66,133.62,28.3,1.81,glaze)
     # 两翼不对称，北侧的档案楼直接托住跨院的整座放映厅。
@@ -178,15 +199,41 @@ def build(g):
     for i in range(8):
         x=-23+i*2.52
         g.extrude([(x,111,157),(x,106,162),(x,102.3,185),(x,111,191)],(.78,0,0),stone)
-    g.extrude([(-22.9,110,159),(-22.9,106.4,162),(-22.9,102.9,185),(-22.9,111,190)],(18.1,0,0),dark)
+    # 斜窗沿每一层的标高退进，内排书架贴北墙，窗口留阅览桌。
+    g.extrude([(-22.9,110,159),(-22.9,106.4,162),(-22.9,111,162)],(18.1,0,0),dark)
+    g.extrude([(-22.9,111,184.75),(-22.9,102.9,184.75),(-22.9,111,190)],(18.1,0,0),dark)
+    for j in range(5):
+        y=106.4-.7*j
+        u=162+4.55*j
+        room=hr.Hall(g,'图书馆 · 阅览室 %d'%(j+1),-13.85,108.64-.35*j,u,4.55)
+        def bay(v):return [(-22.9,v),(-4.8,v),(-4.8,110.93),(-22.9,110.93)]
+        hr.shell(g,bay(y),u,4.55,ochre,.81,.41,2.52,bay(y-.7))
+        for k in range(5):
+            room.rack((k-2)*3.25,1.682+.35*j,3.16)
+            room.desk((k-2)*3.25,-.762-.35*j,2.49,.851,hr.oak)
+            room.bench((k-2)*3.25,.122-.35*j,3,glaze,-1)
+            room.b((k-2)*3.25,-.812-.35*j,.817,.672,.371,.061,chalk)
+            if k%2==0:room.lamp((k-2)*3.25,-.62,True)
+        room.finish()
     for j in range(5):
         box(-13.8,106.5-j*.70,162.7+j*4.55,18.6,.88,.48,ochre)
     sign('图书馆',-13.8,110.3,191,17,5.2,glaze)
     box(-13.8,110.84,191.5,15.6,.64,4.5,shade)
     part('星海大厦 · 中央报告厅')
-    house(-48,128,144,48,34,18,wall,3,4.5)
-    box(-48,109,144,39,9,48,oxide)
-    gallery(-48,104.3,148.5,35,38,5)
+    house(-48,128,189,48,34,8,wall,3,4.5)
+    box(-48,134.75,144,48,20.5,45,wall)
+    for s in (-1,1):box(-48+s*21.75,117.75,144,4.5,13.5,45,wall)
+    box(-48,109,189,39,9,3,oxide)
+    for i in range(3):
+        z=144+i*15
+        room=hr.Hall(g,['星海 · 中央报告厅','星海 · 文献阅览室','星海 · 放映厅'][i],-48,114.4,z,15)
+        hr.shell(g,hr.rect(-48,114.4,39,20.2),z,15,oxide,1,1,3.43,skip=(0,))
+        if i==1:
+            room.cafe(31,17,True)
+        else:
+            room.stage(26,18.9,9.5)
+        room.finish()
+    gallery(-48,104.3,148.5,35,38,5,(144,189,39,oxide))
     for i in range(6):
         x=-66+7.2*i
         for r,z,h,c in [(1.69,144,2,stone),(1.42,146,2.2,ochre),(1.19,148.2,36.8,stone),
@@ -210,8 +257,8 @@ def build(g):
     box(-48,126,226.7,71,44,1.3,stone)
     for i in range(10):
         x=-76+i*6.37
-        box(x,107,228,5.96,4.8,4.7,[oxide,glaze,shade][i%3])
-        box(x,104.58,228,5.35,.13,3.55,dark)
+        hr.kiosk(g,'天街 · 书市与照相馆 %02d'%(i+1),x,107,228,5.96,4.8,4.7,[oxide,glaze,shade][i%3],
+                 '图书' if i<4 else ('电器' if i<7 else '照相'))
         box(x,104.47,231.02,5.2,.25,.2,warm)
         box(x,103.6,231.6,6.29,2.68,.38,stone)
     sign('新华书店',-71.5,104,231.78,14,2.41,glaze)
@@ -267,8 +314,7 @@ def build(g):
     house(55,124,129.2,52,29,6,'#87A59A',2,4.31)
     for i in range(6):
         x=33+i*6.34
-        box(x,108,129.2,5.9,4,4.44,shade)
-        box(x,105.94,129.2,5.25,.13,3.3,dark)
+        hr.kiosk(g,'科学书店 · 门市部 %02d'%(i+1),x,107.75,129.2,5.9,3.5,4.44,shade,'图书')
         box(x,105.2,132.82,6.36,2.61,.39,[glaze,oxide][i%2])
     box(54,124,155.05,57,37,1,stone)
     gallery(49,109.29,139,32,14.4,7)
@@ -277,7 +323,7 @@ def build(g):
     cyl(49,124,156,16.6,9.63,shade,24)
     frustum(49,124,164,16.6,170,21,stone,24)
     cyl(49,124,170,21.26,.94,ochre)
-    cyl(49,124,170.94,20.5,4.85,dark)
+    hr.planet(g)
     for j in range(24):
         a=(j+.5)*tau/24
         cyl(49+20.34*cos(a),124+20.34*sin(a),170.9,.36,5,stone,6)
@@ -286,7 +332,18 @@ def build(g):
     for u in [-7,7]:
         box(49+u,107.5,162.91,.47,6.2,3.45,iron)
     cyl(49,124,177.49,10.5,2.6,ochre)
-    g.sphere((49,124,190),15.7,'#BC7946',36,24)
+    # 铜穹顶只建屋顶以上的球冠，避免整颗球穿入下面的星象厅。
+    for i in range(-7,12):
+        a=i*pi/24
+        t=(i+1)*pi/24
+        r=15.7*cos(a)
+        if i==11:
+            ring=hr.oval(49,124,r,r,36)
+            for k in range(36):
+                g.poly([(*ring[k-1],190+15.7*sin(a)),(*ring[k],190+15.7*sin(a)),
+                        (49,124,205.7)],'#BC7946')
+        else:
+            frustum(49,124,190+15.7*sin(a),r,190+15.7*sin(t),15.7*cos(t),'#BC7946',36)
     for j in range(9):
         h=180+j*2.42
         r=(15.7**2-(h-190)**2)**.5
@@ -317,7 +374,11 @@ def build(g):
         cyl(90+10*cos(a),128+10*sin(a),212,.66,31,stone,6)
     frustum(90,128,240,10.3,249,20.8,wall,12,3)
     cyl(90,128,249,20.6,1,glaze,12)
-    cyl(90,128,250,19.5,6.1,dark,12)
+    room=hr.Hall(g,'气象台 · 观测室',90,128,250,6.1)
+    hr.shell(g,hr.oval(90,128,19.5,19.5),250,6.1,glaze)
+    room.control(22,22)
+    for k in (-1,1):room.console(8*k,10)
+    room.finish()
     for k in range(24):
         a=tau*k/24
         cyl(90+19.3*cos(a),128+19.3*sin(a),250,.34,6.42,stone,6)
