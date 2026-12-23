@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>五点钟　｜　佛前桥与穿楼地铁</title>
+<style>
+:root{color-scheme:dark;--paper:#ece6d6;--ink:#10191a;--muted:#acb6af;--line:#3a4946;--chic:#e09b72;--mint:#90bbb4}
+*{box-sizing:border-box}body{margin:0;background:var(--ink);color:var(--paper);font:15px/1.7 "Microsoft YaHei","PingFang SC",sans-serif}
+main,header,footer{width:min(94%,1740px);margin:auto}
+header{padding:28px 0 24px;display:flex;align-items:center;gap:24px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+h1,h2,p,figure{margin:0}h1,h2{font-family:SimSun,STSong,serif;letter-spacing:.08em;font-weight:600}h1{font-size:clamp(34px,4vw,60px);line-height:1.25}
+h2{font-size:25px;margin:28px 0 14px}h2 small{font:12px "Microsoft YaHei",sans-serif;color:var(--muted);letter-spacing:.06em;margin-left:12px}
+.stamp{color:var(--chic);border:2px solid;line-height:1.17;padding:5px 6px;font-family:SimSun,serif;font-size:17px;letter-spacing:.05em}
+nav{margin-left:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap}a{color:var(--mint);text-decoration:none}a:hover{color:var(--paper);text-decoration:underline}
+nav a{padding:.43em 1.1em;border:1px solid var(--line);border-radius:3px}nav a:first-child{background:#b6cfc1;color:var(--ink)}
+p,footer{color:var(--muted)}.bar{border-bottom:1px solid var(--line);padding:13px 0;display:flex;align-items:center;gap:9px;flex-wrap:wrap}.bar p{margin-left:auto;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 16px}.hero{grid-template-columns:1fr 1fr}
+button{font:inherit;background:transparent;border:1px solid var(--line);cursor:pointer;color:var(--paper);border-radius:2px;padding:.32em .9em}
+button:hover,button[aria-pressed=true]{color:var(--ink);background:var(--paper)}button:focus-visible,a:focus-visible{outline:3px solid var(--chic);outline-offset:2px}
+figure{background:#182323;border:1px solid #283936;overflow:hidden}figure button{padding:0;width:100%;border:0;background:#0e1414;display:block;cursor:zoom-in}
+figure button img{display:block;width:100%;aspect-ratio:3/2;object-fit:contain}figure button:hover{background:#20302e}
+figcaption{padding:13px 15px 14px;display:flex;gap:14px;align-items:center}figcaption a{margin-left:auto;font-size:13px}figcaption strong{font-size:17px;font-weight:500}
+code{color:var(--chic);font:600 15px/1.5 Consolas,monospace;letter-spacing:1px}
+section{margin-bottom:25px}.band{position:sticky;top:-1px;background:#10191af7;z-index:2;border-top:1px solid var(--line)}
+footer{padding:32px 0 52px;font-size:14px;border-top:1px solid var(--line)}
+dialog{background:#0c1111;color:var(--paper);margin:auto;border:0;padding:0;max-height:none;max-width:none;width:100vw;height:100dvh}
+dialog::backdrop{background:#060808}dialog[open]{display:flex;flex-direction:column}.tools{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:10px 14px;border-top:1px solid var(--line)}.tools strong{margin-right:auto}
+#picture{height:0;flex:1;overflow:auto;display:flex}#picture img{display:block;margin:auto;max-width:100%;max-height:100%;cursor:zoom-in}
+#picture.actual img{max-width:none;max-height:none;cursor:zoom-out}body:has(dialog[open]){overflow:hidden}
+@media(max-width:1040px){.grid{grid-template-columns:1fr 1fr}.hero{grid-template-columns:1fr}.bar p{display:none}figcaption{gap:8px}}
+@media(max-width:660px){.grid,.hero{grid-template-columns:1fr}header{gap:12px}nav{margin:0;gap:5px}nav a,button{padding:.3em .59em;font-size:14px}.tools strong{width:100%}h2 small{display:block;margin:5px 0}.stamp{font-size:13px}.bar{gap:5px}figcaption{padding:10px 12px}}
+</style>
+<header><div class="stamp">山城<br>街景</div><h1>五点钟</h1><div><strong>佛前桥　／　穿楼地铁</strong><p>核心区模型审看　·　Blender Cycles</p></div>
+<nav><a href="五点钟_核心精模.blend">精模工程</a><a href="核心精模说明.md">制作说明</a><a href="过程/核心精模检查.json">核验记录</a></nav></header>
+<main>
+<div class="bar" id="mode"><button aria-pressed="true">模型渲染</button><button>灰模</button><button>美术参考原图</button><p>主景采用第八版构图　·　点击图片放大　·　左右键切换</p></div>
+<section><h2 id="heading">两处街景</h2><div id="hero" class="grid hero"></div></section>
+<div class="bar band" id="filters"></div>
+<div id="details"></div>
+</main>
+<footer>主景与近拍均由同一份精模工程输出。外围建筑仍保留部分第八版定位结构。灰模保留玻璃和发光件，线框显示渲染时的三角面。美术参考原图来自工程内的 art-v2，只作造型对照。</footer>
+<dialog id="viewer"><div id="picture"><img id="big" alt=""></div><div class="tools"><strong id="caption"></strong><button id="prev">← 上一张</button><button id="next">下一张 →</button><button id="zoom">原尺寸</button><a id="file" target="_blank" rel="noopener">原图</a><button id="exit">关闭 ×</button></div></dialog>
+<script>
+const by=id=>document.getElementById(id), viewer=by("viewer"), pic=by("picture"),big=by("big");
+const names={"3":"佛前桥","6":"穿楼地铁","21":"侧光石刻","22":"桥头回望","23":"列车与轨枕","24":"放映室挑台","25":"家属院街角","26":"门诊入口","27":"售票廊","28":"桥下街面","29":"俯看两翼","30":"竹棚与快餐小窗","31":"桥灯与预埋件","32":"圆窗楼转角","33":"门厅与挑檐","34":"眼鼻与唇线","35":"轴箱与轮对","36":"佛前桥斜俯视","37":"圆角窗与竹棚","38":"轴端连接与开口销","39":"高线横担","40":"瓷瓶与绑线","41":"窗机与角钢托架","42":"天台蓄水箱","43":"桥下街沿","44":"茶室街面","45":"佛座旁街","46":"列车侧窗与门槛","47":"旧窗与外墙","48":"桥面与石像","49":"工人影院瓷砖","50":"城际架梁","51":"水箅与井盖","81":"客室","91":"列车外窗","130":"放映机务","131":"工人电影院"};
+const parts=[
+["佛前桥","从斜俯视到桥下，检查石刻轮廓、桥路和街面",[36,34,21,48,22,31,26,33,28,44,43,51,45,29]],
+["穿楼地铁","车身、底架、客室、影院及穿堂",[23,35,38,46,81,91,27,24,49,130,131]],
+["两翼街景","竹棚、旧钢窗、机电、屋面及高架节点",[37,30,32,39,40,41,42,25,47,50]],
+["灰模与线框","彩色模型的同机位几何核查",["灰模03","灰模06","灰模36","灰模35","灰模37","线框31","线框38","线框40","线框41","线框49"]]
+];
+const ref={3:"04_佛前桥",6:"01_穿楼地铁_灰青午后_细节版"};
+function info(key){
+ const i=String(key), n=parseInt(i.replace(/\D/g,"")),id=String(n).padStart(2,"0"),mode=i.replace(/[0-9]/g,"");
+ if(mode==="参考")return {id:ref[n].slice(0,2),name:"美术参考　"+names[n],url:"docs/art-v2/原图/"+ref[n]+".png"};
+ return {id,name:(mode?mode+"　":"")+names[n],url:"预览/精模_"+(mode?mode+"_"+id:id+"_"+names[n])+".png"}
+}
+function add(parent,key){
+ const d=info(key),f=document.createElement("figure"),b=document.createElement("button"),im=new Image();
+ im.src=d.url;im.alt=d.name;im.loading=parent.id==="hero"?"eager":"lazy";im.decoding=parent.id==="hero"?"sync":"async";
+ b.append(im);b.dataset.key=key;b.onclick=()=>openAt(b);f.append(b);
+ const c=document.createElement("figcaption");c.innerHTML="<code>"+d.id+"</code><strong>"+d.name+"</strong><a href='"+d.url+"' target='_blank' rel='noopener'>打开原图 ↗</a>";
+ f.append(c);parent.append(f)
+}
+function mainMode(i){
+ by("heading").textContent=["两处街景","灰模核查","美术参考原图　·　仅供对照"][i];by("hero").replaceChildren();
+ for(let n of [3,6])add(by("hero"),["","灰模","参考"][i]+n);
+ [...by("mode").querySelectorAll("button")].forEach((b,k)=>b.setAttribute("aria-pressed",i===k))
+}
+[...by("mode").querySelectorAll("button")].forEach((b,i)=>b.onclick=()=>mainMode(i));mainMode(0);
+function filter(k){
+ const holder=by("details");holder.replaceChildren();
+ parts.forEach(([title,note,items],i)=>{
+ if(k!==0&&i+1!==k)return;
+ const s=document.createElement("section");s.innerHTML="<h2>"+title+"<small>"+note+"</small></h2><div class='grid'></div>";
+ items.forEach(id=>add(s.lastChild,id));holder.append(s)
+ });
+ [...by("filters").children].forEach((b,i)=>b.setAttribute("aria-pressed",i===k))
+}
+["全部近拍",...parts.map(s=>s[0])].forEach((t,i)=>{let b=document.createElement("button");b.textContent=t;b.onclick=()=>{filter(i);by("filters").scrollIntoView()};by("filters").append(b)});filter(0);
+let list=[],at=0;
+function show(i){
+ at=(i+list.length)%list.length;const d=info(list[at].dataset.key);
+ big.src=d.url;big.alt=d.name;by("file").href=d.url;by("caption").textContent=d.id+"　"+d.name;
+ pic.classList.remove("actual");by("zoom").textContent="原尺寸"
+}
+function openAt(b){list=[...document.querySelectorAll("figure button")];show(list.indexOf(b));viewer.showModal()}
+by("prev").onclick=()=>show(at-1);by("next").onclick=()=>show(at+1);by("exit").onclick=()=>viewer.close();
+big.onclick=by("zoom").onclick=()=>{const a=pic.classList.toggle("actual");by("zoom").textContent=a?"适合屏幕":"原尺寸";if(a){pic.scrollTop=(pic.scrollHeight-pic.clientHeight)/2;pic.scrollLeft=(pic.scrollWidth-pic.clientWidth)/2}};
+viewer.onkeydown=e=>{if(e.key==="ArrowLeft")show(at-1);if(e.key==="ArrowRight")show(at+1)}
+</script></html>
