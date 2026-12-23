@@ -1,7 +1,7 @@
 """北岭的星海大厦和市天文馆。统一基准面为原有屋顶，主楼顶标高 428 米。"""
 from math import sin, cos, pi, tau
 from random import Random
-from skyline import restaurant
+from skyline import restaurant, lookout
 
 
 def build(g):
@@ -283,28 +283,7 @@ def build(g):
         g.sphere((x,113,322.5),.79,gild,8,6)
     for i in range(4):
         box(-48,129,317.3+1.4*i,40.3-i*2.7,35-i,1.4,[stone,ochre,shade,stone][i])
-    part('星海大厦 · 五点整')
-    box(-48,129,322.9,30,29,32,oxide)
-    for s in [-1,1]:
-        box(-48+s*13.8,129,322.9,2.88,31,32,stone)
-        for j in range(6):
-            box(-48+s*15.4,118+4*j,325.1,1,2.86,26,dark)
-            box(-48+s*15.9,118+4*j,325.1,.27,.25,26,gild)
-    for y,z,r,h,col in [(114.52,338.5,12.97,1.13,shade),(113.43,338.5,12.38,.58,gild),
-                        (112.86,338.5,11.64,.18,stone),(112.69,338.5,10.64,.14,glaze)]:
-        disk(-48,y,z,r,h,col)
-    for j in range(12):
-        a=j*tau/12
-        g.beam((-48+8.8*cos(a),112.44,338.5+8.8*sin(a)),(-48+10.05*cos(a),112.44,338.5+10.05*sin(a)),.34,gild,6)
-    for u,v in [(0,7.95),(3,-5.18)]:
-        g.beam((-48,112.08,338.5),(-48+u,112.08,338.5+v),.49,chalk,6)
-    disk(-48,112.12,338.5,1.08,.8,ochre)
-    part('星海大厦 · 钟楼上座')
-    box(-48,129,354.9,33,32,1.54,shade)
-    box(-48,129,356.44,34.7,33.8,1.41,gild)
-    box(-48,129,357.85,30.6,30.6,1.3,stone)
-    frustum(-48,129,359.12,19.8,367,14,glaze,8)
-    cyl(-48,129,367,14.7,1.34,ochre,16)
+    lookout(g,-48,129)
     restaurant(g,-48,129)
 
     # 煤气厂宿舍的屋顶上建起天文馆，展厅上方悬着一颗带有黄铜轨道的老式行星仪。

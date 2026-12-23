@@ -30,7 +30,7 @@ def restaurant(g, x, y):
     def ring(z,inner,outer,c):
         slope(z,outer,0,inner,c)
 
-    # 从钟楼八角座收腰，斜撑在下层观景窗下汇入连续圈梁。
+    # 从观景厅上方的圆座收腰，斜撑在下层观景窗下汇入连续圈梁。
     group('外挑肋梁与下层观景廊')
     drum(368.34,10.45,10.66,glass)
     drum(368.34,11.55,.58,stone)
@@ -228,7 +228,7 @@ def rink(g, x, y):
             for h in [.45,.98]:
                 g.beam((*u[:2],floor+h),(*v[:2],floor+h),.08,brick,6)
 
-    group('悬臂看台和唱片室')
+    group('租鞋处和唱片室')
     for s in (-1,1):
         u=21.75*s
         b(u,3.75,0,4.75,5.85,1.06,blue)
@@ -248,43 +248,198 @@ def rink(g, x, y):
         for j in range(3):
             b(u,-3.12+j*.47,j*.39,4.42,.48,.39,stone)
             b(u,-3.12+j*.47,(j+1)*.39,4.49,.52,.08,coral)
-        # 南北分开的薄壳挑檐，朝中心收起。背面高檐托住场名。
-        def roof(i,t):
-            v=8.48+4.37*t
-            return p(i*2.5,s*v,4.31+5.26*(i/10)**2+1.08*t+(s+1)*.54)
-        for i in range(-10,10):
-            g.extrude([roof(i,0),roof(i+1,0),roof(i+1,1),roof(i,1)],(0,0,.35),blue)
-            for t in (0,1):
-                g.beam(roof(i,t),roof(i+1,t),.37,ivory,6)
-            if i%2==0:
-                g.beam(roof(i,0),roof(i,1),.24,stone,5)
-        for k in [-9,-6,-3,0,3,6,9]:
-            bottom=p(k*2.5,s*10.88,0)
-            shoulder=p(k*2.5,s*10.88,2.88)
-            g.beam(bottom,shoulder,.28,stone,8)
-            for i in (-1,1):
-                g.beam(shoulder,roof(k+i,.57),.24,ivory,6)
-        for k in [-3,-2,-1,0,1,2,3]:
-            u=k*5.2
-            b(u,s*9.65,.01,4.78,.61,.38,stone)
-            b(u,s*9.65,.39,4.81,.63,.09,coral)
-            b(u,s*9.94,.46,4.78,.11,.58,coral)
-    # 牌面设在后檐上，支撑从背面接入，留出整块滑道的视线。
-    group('老式立字与灯架')
-    for k in range(7):
-        u=(k-3)*3.45
-        h=5.39+5.26*(u/25)**2
-        g.beam(p(u,8.58,h),p(u,8.58,10.67),.1,iron,6)
-        g.beam(p(u,8.58,10.55),p(u,12.58,h+1.02),.112,iron,6)
-    for z in (7.53,10.29):
-        b(0,8.55,z,21.53,.18,.17,iron)
-    g.text('星光旱冰场',p(0,8.33,9.03),3.43,brick)
+    # 南边完全敞开，避免屋顶场地从街面看起来像高低起伏的滑道。
+    group('场边长凳和北侧预制看台')
+    for k in range(-3,4):
+        u=k*5.2
+        for v in [-9.66,9.07,10.25]:
+            lift=.46 if v>10 else 0
+            if lift:
+                b(u,10.65,0,5.14,1.82,lift,stone)
+            for j in [-1,1]:
+                b(u+1.73*j,v,lift,.26,.55,.38,stone)
+            b(u,v,.38+lift,4.81,.6,.1,coral)
+            b(u,v+(.31 if v>0 else -.31),.44+lift,4.81,.103,.51,coral)
+    # 后排只有三跨悬挑平顶。中央段抬高，独立立字固定在屋檐背架。
+    group('北看台 · 错层平挑檐')
+    for u,w,h,depth in [(-14.33,9.17,4.18,4.14),(0,22.92,5.61,5.12),(14.33,9.17,4.18,4.14)]:
+        v=11.94-depth/2
+        b(u,v,h,w,depth,.35,ivory)
+        b(u,v,h+.35,w-.14,depth-.16,.12,blue)
+        b(u,11.94-depth-.01,h+.01,w,.10,.21,blue)
+        count=5 if u==0 else 2
+        for i in range(count):
+            a=u+(i-(count-1)/2)*(w-2)/max(count-1,1)
+            b(a,11.29,0,.42,.48,h,stone)
+            g.extrude([p(a-.19,vv,zz) for vv,zz in
+                       [(11.45,h),(11.45,h-1.78),(8.13 if u else 7.21,h-.15),(8.13 if u else 7.21,h)]],
+                       (.38,0,0),ivory)
+        for i in range(count-1):
+            b(u+(i-(count-2)/2)*(w-2)/(count-1),v-.88,h-.15,2.47,.18,.16,iron)
+            b(u+(i-(count-2)/2)*(w-2)/(count-1),v-.88,h-.18,2.35,.16,.04,'#FCE7AB*1.12')
+
+    group('立字钢架与四角排灯')
+    for i in range(6):
+        u=(i-2.5)*3.82
+        g.beam(p(u,7.4,6),p(u,7.4,9.75),.093,iron,6)
+        g.beam(p(u,7.4,9.61),p(u,10.32,6),.095,iron,6)
+    for z in [6.69,9.31]:
+        b(0,7.36,z,20.37,.18,.16,iron)
+    g.text('星光旱冰场',p(0,7.18,8),3.39,brick)
     for s in (-1,1):
         for k in (-1,1):
-            base=p(s*21.75,k*10.48,9.45+.54*k)
-            top=p(s*21.75,k*10.48,14.26)
-            g.beam(base,top,.13,iron,6)
-            b(s*21.75,k*10.48,13.86,2.59,.18,.17,iron)
-            for j in [-1,0,1]:
-                b(s*21.75+j*.91,k*10.48,13.96,.88,.66,.78,iron)
-                b(s*21.75+j*.91,k*10.12,14.02,.71,.08,.59,ivory)
+            u,v=s*22.45,k*9.92
+            b(u,v,0,.75,.75,.56,stone)
+            b(u,v,.56,.42,.42,.23,iron)
+            g.cyl(p(u,v,5.84),.13,10.24,iron,8)
+            b(u,v,10.79,3.19,.44,1.42,iron)
+            for i in [-1,0,1]:
+                for a in [10.83,11.52]:
+                    b(u+i*.99,v-k*.30,a,.91,.25,.57,'#263D42')
+                    b(u+i*.99,v-k*.44,a+.06,.78,.045,.435,'#F1DEB7')
+            g.beam(p(u,v,10.01),p(u+1.27*s,v,10.88),.086,iron)
+            g.beam(p(u,v,10.01),p(u-1.27*s,v,10.88),.086,iron)
+
+
+def lookout(g, x, y):
+    """退台以上的架空回廊与折角观景厅，顶面衔接已有旋转餐厅。"""
+    from routes import rail
+    ivory='#E1D6BB'; stone='#BBAF98'; shade='#91887C'
+    jade='#547F7C'; iron='#414D4D'; bronze='#966742'
+    glass='#314B51'; plaster='#879F99'; wood='#985D49'
+
+    def group(name):
+        g.group('31 北岭 · 星海大厦与天文馆','星海大厦 · '+name)
+
+    def pt(u,v,z):
+        return x+u,y+v,z
+
+    def b(u,v,z,w,d,h,c):
+        g.box(pt(u,v,z+h/2),(w,d,h),c)
+
+    # 同一折角平面向外放大，连接四个斜面和转角窗。
+    def rim(r,z):
+        t=r*.69
+        return [pt(a,d,z) for a,d in
+                [(-t,-r),(t,-r),(r,-t),(r,t),(t,r),(-t,r),(-r,t),(-r,-t)]]
+
+    def slab(r,z,h,c):
+        g.extrude(rim(r,z),(0,0,h),c)
+
+    def taper(r,z,r1,z1,c):
+        v=rim(r,z)+rim(r1,z1)
+        g.face3(v,[(k,(k+1)%8,(k+1)%8+8,k+8) for k in range(8)]+
+                [tuple(reversed(range(8))),tuple(range(8,16))],c)
+
+    def fence(r,z):
+        path=rim(r,z)
+        for a,d in zip(path,path[1:]+path[:1]):
+            rail(g,a,d,1.21,iron)
+
+    def lerp(a,d,t):
+        return tuple(u+(v-u)*t for u,v in zip(a,d))
+
+    group('通天回廊与电梯井')
+    slab(15.76,322.9,.61,ivory)
+    fence(15.57,323.51)
+    # 中心筒只占下半段的一小部分，柱间保留能看穿天空的空隙。
+    slab(5.21,323.51,15.4,jade)
+    for i in range(4):
+        a=i*pi/2
+        def rot(u,v,z):
+            return pt(u*cos(a)-v*sin(a),u*sin(a)+v*cos(a),z)
+        def block(u,v,z,w,d,h,c):
+            g.extrude([rot(u+du*w/2,v+dv*d/2,z) for du,dv in
+                      [(-1,-1),(1,-1),(1,1),(-1,1)]],(0,0,h),c)
+        for j in range(-3,4):
+            block(j*1.03,-5.24,327.28,.32,.28,11.24,stone)
+        block(0,-5.26,323.51,3.1,.23,3.41,iron)
+        for s in [-1,1]:
+            block(.678*s,-5.42,323.51,1.3,.09,2.96,plaster)
+            block(.678*s,-5.49,325.07,.45,.06,.82,glass)
+        block(0,-5.77,326.92,4.54,1.48,.28,ivory)
+        block(0,-6.12,326.81,2.27,.21,.11,'#FFDD96*1.1')
+        # 每个转角由两块开叉的预制肋墙承托，保留一条窄阴缝。
+        for side in range(2):
+            def pier(u,v,z):
+                return rot(u,v,z) if not side else rot(v,u,z)
+            v=[pier(u,v,z) for z,lo,hi,v0,v1 in
+               [(323.51,6.95,9.36,7.44,9.65),(338.94,8.47,11.05,12.7,15.16)]
+               for u,v in [(lo,v0),(hi,v0),(hi,v1),(lo,v1)]]
+            faces=[(3,2,1,0),(4,5,6,7)]+[(k,(k+1)%4,4+(k+1)%4,4+k) for k in range(4)]
+            g.face3(v,[f[::-1] for f in faces] if side else faces,ivory)
+        for s in [-1,1]:
+            block(5.9*s,-12.45,323.51,3.66,.92,.54,stone)
+            block(5.9*s,-12.45,324.05,3.78,.96,.13,wood)
+        block(0,-12.96,323.51,1.12,1.12,.24,stone)
+        g.beam(rot(0,-12.96,323.73),rot(0,-12.96,324.91),.18,iron)
+        g.beam(rot(0,-12.48,324.95),rot(0,-13.48,325.15),.25,bronze)
+    group('悬挑观景厅 · 折面连窗')
+    taper(6.31,335.59,12.86,338.87,stone)
+    slab(16.15,338.86,.89,shade)
+    slab(16.37,339.75,.6,ivory)
+    taper(15.64,340.35,15.91,341.37,jade)
+    slab(15.91,341.37,.05,'#B0A792')
+    lo,hi=rim(15.91,341.42),rim(17.54,348.33)
+    for k in range(8):
+        j=(k+1)%8
+        a,d=lo[k],lo[j]
+        c,e=hi[k],hi[j]
+        n=10 if k%2==0 else 3
+        g.glaze([a,d,e,c])
+        g.beam(a,d,.15,bronze,6)
+        g.beam(c,e,.16,iron,6)
+        g.beam(lerp(a,c,.77),lerp(d,e,.77),.118,bronze,6)
+        for m in range(n):
+            t=m/n
+            g.beam(lerp(a,d,t),lerp(c,e,t),.12 if m else .36,bronze if m else ivory,6)
+    # 四面外露混凝土窗肋，在挑檐下形成有进深的竖影。
+    for k in range(4):
+        a=k*pi/2
+        def edge(u,r,z):
+            return pt(u*cos(a)+r*sin(a),u*sin(a)-r*cos(a),z)
+        for f in [-.6,0,.6]:
+            g.extrude([edge(u*f-.48,r,z) for u,r,z in
+                      [(10.96,15.56,339.91),(10.96,16.66,339.91),
+                       (12.1,18.7,348.72),(12.1,17.31,348.72)]],
+                       (.96*cos(a),.96*sin(a),0),ivory)
+        for t in [-7.3,-2.5,2.5,7.3]:
+            g.beam(edge(t,11.4,346.92),edge(t,11.4,348.44),.052,iron)
+            g.cyl(edge(t,11.4,346.84),.57,.21,'#FFE3AB*1.24',14)
+            g.lamp(edge(t,11.4,346.64),pt(-16,-16,341.42),pt(16,16,348.32),110,True,.48)
+            for r,z,d,h,col in [(11.85,341.42,.92,.45,stone),(11.85,341.87,1.06,.16,wood),
+                                 (11.39,342,.12,.85,wood)]:
+                g.extrude([edge(t+u,r+v*d/2,z) for u,v in
+                           [(-1.82,1),(1.82,1),(1.82,-1),(-1.82,-1)]],(0,0,h),col)
+    slab(5.98,341.42,6.98,plaster)
+    for s in [-1,1]:
+        b(0,6.01*s,341.42,3.26,.23,3.58,iron)
+        for sign in [-1,1]:
+            b(.72*sign,6.15*s,341.42,1.37,.09,3.26,stone)
+    slab(18.77,348.33,.55,ivory)
+    slab(18.88,348.88,.27,jade)
+    slab(18.54,349.15,.66,stone)
+    fence(18.14,349.81)
+    group('回转餐厅下座与检修廊')
+    # 换成与检修廊同心的圆筒，避免折角吞掉中段的竖肋和两道腰线。
+    g.cyl(pt(0,0,356.72),9.62,13.82,glass,32)
+    b(0,-9.61,349.81,2.61,.31,3.48,iron)
+    for s in (-1,1):
+        b(.59*s,-9.79,349.81,1.13,.1,3.24,plaster)
+        b(.59*s,-9.87,351.26,.45,.07,.84,glass)
+    b(0,-9.98,353.29,2.77,1.26,.21,ivory)
+    for k in range(16):
+        a=(k+.5)*tau/16
+        def rib(r,z,t):
+            return pt(r*cos(a)-t*sin(a),r*sin(a)+t*cos(a),z)
+        g.extrude([rib(r,z,-.51) for r,z in
+                   [(8.97,349.81),(10.74,349.81),(10.74,358.01),(13.49,363.31),(8.97,363.31)]],
+                   (-1.02*sin(a),1.02*cos(a),0),ivory)
+    g.cyl(pt(0,0,355.1),10.07,.33,bronze,32)
+    g.cyl(pt(0,0,359.41),10.07,.3,stone,32)
+    g.cyl(pt(0,0,363.61),13.55,.74,stone,32)
+    g.cyl(pt(0,0,364.37),12.86,.78,jade,32)
+    g.cyl(pt(0,0,366.55),10.39,3.58,shade,32)
+    for k in range(16):
+        a=k*tau/16
+        g.cyl(pt(10.44*cos(a),10.44*sin(a),366.55),.42,3.58,stone,8)
