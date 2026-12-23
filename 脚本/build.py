@@ -1,0 +1,112 @@
+"""以相同的立体网格写入 Blender 工程和离线漫游网页。"""
+from pathlib import Path
+import sys,math,json,bpy,gzip,base64,time
+from mathutils import Vector
+import numpy as np
+HERE=Path(__file__).resolve().parent
+ROOT=HERE.parent
+sys.path.insert(0,str(HERE))
+from geo import Geometry
+import blocks
+
+shots=[
+    ('穿楼地铁',(-1.5,-43,17),(-5,4,21.8),51),
+    ('全区鸟瞰',(43,-178,162),(-1,7,20),45),
+    ('医院后街',(31,-49,19),(31,-8,18.4),49),
+    ('少年宫',(-44,-57,22),(-46,3,22),43),
+    ('工人影院',(-22,-29,17),(-12,5,26),63),
+    ('空中连廊',(5.5,-5,11.3),(1.5,7,16),66)
+]
+def lights_and_cameras():
+    sc=bpy.context.scene
+    sc.render.engine='CYCLES';sc.cycles.samples=8;sc.cycles.use_denoising=True;sc.cycles.max_bounces=2
+    sc.render.resolution_x=1280;sc.render.resolution_y=800;sc.render.resolution_percentage=100
+    sc.render.film_transparent=False
+    sc.world=bpy.data.worlds.new('晴朗的午后');sc.world.use_nodes=True
+    w=sc.world.node_tree; bg=w.nodes.get('Background')
+    bg.inputs[0].default_value=(.5,.66,.93,1);bg.inputs[1].default_value=.63
+    mix=w.nodes.new('ShaderNodeMixShader');path=w.nodes.new('ShaderNodeLightPath');sky=w.nodes.new('ShaderNodeBackground')
+    sky.inputs[0].default_value=(.095,.33,.81,1)
+    w.links.new(path.outputs['Is Camera Ray'],mix.inputs[0]);w.links.new(bg.outputs[0],mix.inputs[1]);w.links.new(sky.outputs[0],mix.inputs[2]);w.links.new(mix.outputs[0],w.nodes.get('World Output').inputs[0])
+    ld=bpy.data.lights.new('十七时 · 斜阳','SUN');ld.energy=4.4;ld.color=(1,.81,.59);ld.angle=.055
+    group=bpy.data.collections.new('00 观察机位与阳光');sc.collection.children.link(group)
+    sun=bpy.data.objects.new(ld.name,ld);group.objects.link(sun);sun.location=(-44,-54,65);sun.rotation_euler=Vector((.55,.78,-.52)).to_track_quat('-Z','Y').to_euler()
+    for i,(title,pos,look,angle) in enumerate(shots):
+        name=f'{i+1:02d} · {title}'
+        data=bpy.data.cameras.new(name);obj=bpy.data.objects.new(name,data);group.objects.link(obj)
+        obj.location=pos;obj.rotation_euler=(Vector(look)-Vector(pos)).to_track_quat('-Z','Y').to_euler()
+        data.sensor_fit='VERTICAL';data.sensor_height=24;data.lens=12/math.tan(math.radians(angle*.5))
+        data.clip_end=1000;data.display_size=.8
+        if not i:sc.camera=obj
+    for screen in bpy.data.screens:
+        for area in screen.areas:
+            if area.type=='VIEW_3D':
+                space=area.spaces.active
+                space.shading.color_type='MATERIAL';space.shading.light='STUDIO'
+                space.shading.show_cavity=True;space.shading.cavity_type='WORLD';space.overlay.show_overlays=False
+                space.clip_end=1500;space.region_3d.view_distance=68;space.region_3d.view_location=(-3,7,19)
+                space.region_3d.view_perspective='CAMERA';space.region_3d.view_camera_zoom=9
+    sc.render.filepath='//预览/街区_'
+    sc.unit_settings.system='METRIC'
+    bpy.context.preferences.filepaths.save_version=0
+    if hasattr(bpy.context.preferences.filepaths,'file_preview_type'):
+        bpy.context.preferences.filepaths.file_preview_type='NONE'
+    bpy.context.view_layer.update()
+
+def vertices():
+    # 三角面按世界坐标、法线、色块和灯光打包。无需图像贴片或在线模型文件。
+    dtype=np.dtype([('pt','<f4',(3,)),('nl','i1',(4,)),('color','u1',(4,))])
+    count=0
+    for obj in bpy.context.scene.objects:
+        if obj.type!='MESH': continue
+        me=obj.data
+        me.calc_loop_triangles()
+        n=len(me.loop_triangles)
+        if not n:continue
+        count+=n
+        arr=np.zeros(n*3,dtype=dtype)
+        p=np.empty(len(me.vertices)*3,'f')
+        me.vertices.foreach_get('co',p)
+        ind=np.empty(n*3,'i');me.loop_triangles.foreach_get('vertices',ind)
+        mm=np.array(obj.matrix_world,dtype='f')
+        pp=p.reshape((-1,3))@mm[:3,:3].T+mm[:3,3]
+        arr['pt']=pp[ind]
+        nn=np.empty(3*n,'f');me.loop_triangles.foreach_get('normal',nn)
+        norms=np.repeat(nn.reshape((-1,3)),3,axis=0)
+        use=np.empty(n,'?');me.loop_triangles.foreach_get('use_smooth',use)
+        if use.any():
+            vn=np.empty(len(me.vertices)*3,'f');me.vertices.foreach_get('normal',vn)
+            mask=np.repeat(use,3)
+            norms[mask]=vn.reshape((-1,3))[ind[mask]]
+        arr['nl'][:,:3]=np.rint((norms@mm[:3,:3].T)*127).clip(-127,127).astype('i1')
+        cols=[]
+        for m in me.materials:
+            col=np.array(m.diffuse_color[:3])
+            rgb=np.where(col<.0031308,12.92*col,1.055*col**(1/2.4)-.055)
+            val=0
+            if m.name.startswith('灯光'):val=m.node_tree.nodes.get('Principled BSDF').inputs['Emission Strength'].default_value
+            cols.append([*np.rint(rgb*255).clip(0,255).astype('u1'),min(255,round(val*32))])
+        color_index=np.empty(n,'i');me.loop_triangles.foreach_get('material_index',color_index)
+        arr['color']=np.repeat(np.array(cols or [[171,161,148,0]],'u1')[color_index],3,axis=0)
+        yield arr.tobytes()
+    print('TRIANGLES',count,flush=True)
+def export():
+    raw=b''.join(vertices())
+    (ROOT/'过程'/'scene.gz').write_bytes(gzip.compress(raw,compresslevel=2,mtime=0))
+    views=[dict(name=n,eye=pos,target=look,fov=f) for n,pos,look,f in shots]
+    (ROOT/'过程'/'views.json').write_text(json.dumps(views,ensure_ascii=False),'utf8')
+    import pack
+    pack.pack()
+
+start=time.time()
+bpy.ops.wm.read_factory_settings(use_empty=True)
+g=Geometry()
+blocks.build(g)
+print('GEOMETRY',len(g.parts),len(g.signs),round(time.time()-start,2),flush=True)
+g.emit()
+lights_and_cameras()
+print('MESHES',g.meshcount,round(time.time()-start,2),flush=True)
+bpy.ops.wm.save_as_mainfile(filepath=str(ROOT/'五点钟_街区布局.blend'),compress=True)
+export()
+print('FINISHED',round(time.time()-start,2))
+
