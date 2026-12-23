@@ -109,9 +109,43 @@ def build(g):
         room=high_rooms.Hall(g,'邮电广播站 · 播音舱'+str(i+1),31,-98,level,ht)
         if i:room.offices(19,15)
         else:
-            for a in (-6,0,6):
-                for b0 in (-3.3,3,7.1):room.console(a,b0)
-                room.lamp(a,-1.8,False,4.1,2.98)
+            # 下舱是发射值班室，背后的厚墙封住电梯核。两扇实门分隔检修间和监控席。
+            room.b(0,5.09,0,17.4,7.73,room.h,teal)
+            room.b(0,1.16,0,17.68,.17,room.h,wall)
+            room.b(0,1.032,0,17.68,.12,1.17,high_rooms.jade)
+            for k in (-1,1):
+                room.b(7.38*k,.982,0,1.61,.18,2.64,high_rooms.iron)
+                room.b(7.38*k,.87,0,1.41,.12,2.33,high_rooms.wood)
+                room.b(7.38*k,.762,1.17,1.048,.121,.83,'#8FABA5')
+                room.b(8.66*k,-3,0,.31,8.27,room.h,high_rooms.jade)
+                room.lamp(5.11*k,-4.3,True,3.5,2.83)
+            room.rack(-4.53,.74,3.31,False)
+            room.rack(4.67,.74,3.23)
+            room.console(-2.09,-2.65,2)
+            room.b(-.02,.871,.73,4.93,.31,2.02,high_rooms.wood)
+            room.b(-.02,.683,.89,4.71,.116,1.748,high_rooms.iron)
+            for k in range(3):
+                for n in range(8):
+                    room.b(-2.04+n*.565,.601,1.18+k*.491,.39,.129,.154,
+                           high_rooms.cream if (n+3*k)%7==0 else high_rooms.jade)
+            # 台面上的开盘录音机、切换推子、监听音箱和交班日志。
+            room.desk(2.46,-3.05,3.76,1.23)
+            room.bench(2.34,-4.24,1,high_rooms.red)
+            room.b(2.16,-2.91,.812,1.84,.68,1.14,high_rooms.iron)
+            for k in (-1,1):
+                def reel(t,r,col):
+                    g.beam(room.p(2.16+k*.43,t,1.49),room.p(2.16+k*.43,t-.066,1.49),r,col,20)
+                reel(-3.225,.383,high_rooms.ivory)
+                reel(-3.28,.106,high_rooms.wood)
+                room.b(2.16+k*1.274,-2.88,.812,.49,.634,.814,high_rooms.wood)
+                g.beam(room.p(2.16+k*1.274,-3.16,1.23),room.p(2.16+k*1.274,-3.247,1.23),.189,high_rooms.iron,12)
+            for j in range(7):
+                room.b(1.52+j*.221,-3.42,.812,.058,.403,.035,high_rooms.iron)
+                room.b(1.52+j*.221,-3.45+.048*(j%3),.846,.112,.078,.061,high_rooms.red)
+            room.b(3.854,-3.26,.812,.517,.687,.06,high_rooms.ivory)
+            room.lamp(1.73,-2.46,False,4.3,2.9)
+            room.bench(5.675,-6.67,4,high_rooms.red)
+            room.bench(-5.675,-6.67,3,teal)
         room.finish()
     g.poly(pts(*layers[-1]),slab)
     for x in (21,27,35,41):

@@ -44,7 +44,7 @@ def build(g):
                     col=bulb if rng.random()<.021 else rng.choice(panes)
                     if not public:panel(q,.08,b+.63,pitch*(.94 if style else .69),step*.61,col)
                     if front:
-                        panel(q,.13,b+.7,.116,step*.58,gray)
+                        if not public:panel(q,.13,b+.7,.116,step*.58,gray)
                         if not public and style==2 and i==1:
                             strip(q,.61,b,pitch,1.36,.72,green)
                             strip(q,.66,b+.71,pitch-.2,1.29,step-.71,dark)

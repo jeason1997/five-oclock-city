@@ -253,17 +253,40 @@ class Hall:
         self.console(0,-depth*.41,3)
 
     def offices(self,w,d):
-        n=max(1,int(w/3.12))
-        for j in range(max(1,int(d/3.26))):
-            y=-d/2+1.72+3.25*j
-            for i in range(n):
-                x=(i-(n-1)/2)*2.99
-                self.desk(x,y,1.95,.936)
-                self.bench(x,y-.9,1)
-                self.b(x-.35,y,.812,.69,.42,.054,ivory)
-                self.b(x+.46,y+.12,.812,.485,.38,.37,iron)
-                self.b(x+.46,y-.08,.89,.376,.062,.229,sky)
-                if (i+j)%3==0:self.lamp(x,y)
+        """广播站上层。中间的导播墙隔开录音间与磁带库，侧边留给来宾和监听席。"""
+        b=self.b
+        # 左右门洞各有一扇隔音门，控制窗只在主话筒上方留出。
+        b(0,0,0,w,.32,.98,oak)
+        b(0,0,2.24,w,.32,self.h-2.24,ivory)
+        for s in (-1,1):
+            b(s*(w/4+1.68),0,.98,w/2-3.36,.32,1.26,teal)
+            b(s*(w/2-1.64),-.19,0,1.38,.097,2.36,wood)
+            b(s*(w/2-1.64),-.266,1.04,.73,.07,.934,iron)
+            b(s*(w/2-1.64),-.32,1.09,.62,.054,.812,'#789798')
+            b(s*(w/2-.18),-.252*d,0,.36,d*.5,self.h,teal)
+            b(s*(w/2-.18),.25*d,0,.36,d*.5,self.h,teal)
+            self.rack(s*5.72,-.45,3.03,False)
+            self.bench(6.13,-4.64+s*1.56,4,red,-s)
+            self.lamp(s*5.73,-4.65,True)
+        self.g.glaze([self.p(u,0,z) for u,z in ((-3.36,.98),(3.36,.98),(3.36,2.24),(-3.36,2.24))])
+        for j in (-1,0,1):b(j*3.34,0,.98,.091,.253,1.26,wood)
+        self.console(0,2.33,3)
+        self.rack(-5.6,4.17,4.66)
+        self.rack(5.6,4.17,4.66)
+        self.desk(.21,-4.84,6.13,2.04,oak)
+        for s in (-1,1):
+            self.bench(.21+s*1.61,-3.29,1,teal,-1)
+            self.bench(.21+s*1.61,-6.29,1,blue)
+            self.lamp(.21+s*1.61,-4.84)
+            for j in (-1,1):
+                x=.21+s*1.49
+                self.g.cyl(self.p(x,-4.84,.854),.21,.083,iron,12)
+                self.g.beam(self.p(x,-4.84,.89),self.p(x,-4.84+.433*j,1.4),.032,iron,5)
+                self.g.beam(self.p(x,-4.84+.425*j,1.391),self.p(x,-4.84+.628*j,1.429),.084,ivory,8)
+                b(x+.43,-4.84+j*.74,.814,.56,.37,.044,ivory)
+        b(0,-.227,2.31,1.26,.12,.29,'#D44233*1.17')
+        self.rack(-6.13,-4.38,3.41,False)
+        self.desk(6.13,-4.64,2.26,.91)
 
 def sports(g):
     room=Hall(g,'跳水馆 · 热身池和更衣区',130,-34,172,4)
@@ -459,40 +482,314 @@ def exhibits(g):
         g.cyl(q.p(x+4.61,0,q.h/2),.563,q.h,ivory,10)
     q.finish()
 
+# 只在能从街巷或上层步道看见的角部开房间。东山西侧留给泳校标牌，水务所低层让开南墙竖匾。
+# (层序，从零计) → (东西角、南北角、占用横向开间数、用途)
+_WINDOW_ROOMS = {
+    '游泳学校':{1:(-1,1,2,'更衣与器材'),5:(-1,-1,3,'竞训计时')},
+    '环翠邨水务所':{2:(1,-1,2,'水表登记'),7:(-1,1,2,'供水监控')},
+    '轮机学校':{1:(-1,-1,3,'驾驶实习'),4:(1,1,2,'柴油机教具')},
+    '印刷厂':{0:(1,-1,3,'滚筒印刷'),2:(1,1,3,'校色拼版')},
+}
+
+
 def workshop(g,title,x,y,z,w,d,h,c,kind,k):
-    """厂校和海事办公楼的开窗楼层，组合教具、档案柜或一组滚筒印刷机。"""
-    q=Hall(g,title+' · %02d层'%(k+1),x,y,z,h)
-    shell(g,rect(x,y,w,d),z,h,c,.762,.48,3.04,doors=() if k else (0,))
-    b=q.b
-    if kind=='印刷':
-        for i in range(3):
-            u=(i-1)*6.63
-            for j in range(3):
-                y=(j-1)*6.2
-                b(u,y,0,3.85,2.06,.68,iron)
-                for side in (-1,1):b(u+1.73*side,y,.66,.31,2.08,1.01,jade)
-                for s in (-1,1):
-                    g.beam(q.p(u-1.64,y+s*.447,1.19),q.p(u+1.64,y+s*.447,1.19),.421,
-                           ivory if s<0 else red,9)
-                b(u,y-1.31,.72,2.84,.79,.14,ivory)
-                b(u,y-1.94,0,2.85,.42,.73,wood)
-            q.lamp(u,1.54)
-    elif kind=='泳校':
-        for s in [-1,1]:
-            for j in range(4):
-                u=-10+j*6.52
-                v=3.37*s
-                b(u,v,0,4.61,.826,2.34,teal)
-                for i in range(5):
-                    a=u+(i-2)*.892
-                    b(a,v-.427*s,.17,.861,.09,2.093,ivory if i%2 else jade)
-                    b(a,v-.486*s,1.832,.52,.05,.145,blue)
-                q.bench(u,v-1.78*s,5,wood,s)
-                if s>0:q.lamp(u,.17)
-    elif kind=='办公':
-        q.offices(11.4,7.6)
-        for s in (-1,1):q.rack(3.32*s,4.93,4.62)
+    """沿厂校外墙划开间。只有选中的转角留两面透光玻璃，余下体量在窗框后退进。"""
+    active=_WINDOW_ROOMS[title].get(k)
+    name=title+' · %02d层'%(k+1)
+    shell_part=Hall(g,name,x,y,z,h)
+    count_x,count_y=round(w/3.24),round(d/3.24)
+    px,py=(w-.72)/count_x,(d-.72)/count_y
+    g.box((x,y,z+.06),(w,d,.12),floor)
+    g.box((x,y,z+h-.075),(w,d,.15),ivory)
+    # 砌实进深，给外窗和抹灰内墙各让出厚度。屋内的横、纵墙分别封住另外两面。
+    if active:
+        sx,sy,bays,program=active
+        width,depth=px*bays+.36,py*2+.36
+        cx,cy=x+sx*(w-width)/2,y+sy*(d-depth)/2
+        shell_part.b(-sx*(width-.27)/2,0,0,w-width-.27,d-.54,shell_part.h,c)
+        shell_part.b(cx-x-sx*.135,-sy*(depth-.27)/2,0,width-.27,d-depth-.27,shell_part.h,c)
     else:
-        q.control(12,10)
-        for s in (-1,1):q.rack(3.31*s,4.91,4.64,False)
-    q.finish()
+        shell_part.b(0,0,0,w-.54,d-.54,shell_part.h,c)
+    for lateral in (False,True):
+        n,pitch,L,D=(count_y,py,d,w) if lateral else (count_x,px,w,d)
+        for sign in (-1,1):
+            def at(u,v,t):
+                face=sign*(D/2-v)
+                return (x+face,y+u,z+t) if lateral else (x+u,y+face,z+t)
+            def trim(u,v,t,a,b,r,col):
+                g.box(at(u,v,t+r*.5),(b,a,r) if lateral else (a,b,r),col)
+            if not lateral:
+                for end in (-1,1):trim(end*(L/2-.18),.18,.12,.36,.36,h-.27,c)
+            sill,head=.76,h-.51
+            # 窗下墙和过梁在同一轴线上。首层入口与其余窗户共用开间模数。
+            for i in range(n):
+                u=(i-(n-1)/2)*pitch
+                visible=False
+                if active:
+                    s,corner,num=(sx,sy,2) if lateral else (sy,sx,bays)
+                    visible=sign==s and (i if corner<0 else n-1-i)<num
+                entrance=not k and not lateral and sign<0 and i==(n-1)//2 and not visible
+                # 标牌后是封闭的楼梯间，保留可供固定支架的墙面。
+                blind=(title=='环翠邨水务所' and not lateral and sign<0 and abs(u)<4 and 3<=k<=8
+                       or title=='游泳学校' and lateral and sign<0 and abs(u)<4 and k in (3,4))
+                if blind:
+                    trim(u,.15,.12,pitch,.30,h-.27,c)
+                    continue
+                span=pitch*(.74 if title in ('印刷厂','游泳学校') else .69)
+                if entrance:span=1.91
+                for s in (-1,1):
+                    trim(u+s*(pitch+span)*.25,.15,.12,(pitch-span)*.5,.30,h-.27,c)
+                trim(u,.15,head,span,.30,h-.15-head,c)
+                if entrance:
+                    for s in (-1,1):
+                        trim(u+s*.479,.125,.12,.946,.123,head-.12,teal)
+                        trim(u+s*.479,.052,.95,.771,.048,head-1.11,iron)
+                        trim(u+s*.112,.01,.73,.056,.082,.43,amber)
+                    continue
+                trim(u,.15,.12,span,.30,sill-.12,c)
+                trim(u,.08,sill-.07,span+.19,.38,.085,ivory)
+                frame=wood if title=='印刷厂' else iron
+                for s in (-1,1):trim(u+s*(span-.06)/2,.143,sill,.063,.13,head-sill,frame)
+                trim(u,.141,head-.42,span,.122,.068,frame)
+                trim(u+.124*span,.141,sill,.069,.122,head-sill,frame)
+                if visible:
+                    pts=[at(u+j*span,.161,t) for j,t in ((-.5,sill),(.5,sill),(.5,head),(-.5,head))]
+                    g.glaze(pts if (sign>0)==lateral else pts[::-1])
+                    # 两边各留一截收起的褶帘，中央仍能看见同一间屋子的纵深。
+                    if title!='印刷厂':
+                        for j in range(3):
+                            trim(u-span*.5+.079+j*.109,.318+.071*(j%2),sill+.02,
+                                 .123,.091,head-sill-.016,('#AD9473','#CAAE8B')[j%2])
+                else:
+                    state=(i*13+k*37+int(lateral)*19+sign*7+int(w))%23
+                    tint=('#384A4A','#556768','#434D4E','#4E5753','#46595F','#514E47')[state%6]
+                    trim(u,.235,sill,span,.08,head-sill,tint)
+                    if state in (0,4,9,10,17,20):
+                        length=span*(.46 if state in (0,4) else .89)
+                        trim(u-(span-length)/2,.185,head-.51*(head-sill),length,.028,
+                             .51*(head-sill),'#8E927F' if state%2 else '#998E78')
+                    elif state==3:
+                        trim(u+.318*span,.185,sill+.03,.322*span,.023,head-sill-.53,'#CE9E63*0.54')
+    shell_part.finish()
+    if active:
+        room=_Corner(g,name+' · '+program,cx,cy,z,h,sx,sy)
+        room.finish_room(width,depth,program)
+        room.finish()
+
+
+class _Corner(Hall):
+    """室内以相邻两面窗为前、左，按转角镜像。家具和灯光始终落在窗后的房间内。"""
+    def __init__(self,g,title,x,y,z,h,sx,sy):
+        super().__init__(g,title,x,y,z,h)
+        self.sx,self.sy=sx,sy
+
+    def p(self,u,v,t):
+        return self.x-self.sx*u,self.y-self.sy*v,self.z+t
+
+    def finish_room(self,width,depth,program):
+        b=self.b
+        x,y=width/2,depth/2
+        # 油漆半墙、踢脚、木门。背墙有留白，避免每层横贯一排柜子。
+        paint={'竞训计时':jade,'驾驶实习':blue,'校色拼版':wood,'柴油机教具':iron}.get(program,teal)
+        for z,h,c in ((0,.13,iron),(.13,1.05,paint),(1.18,.05,oak),(1.23,self.h-1.23,ivory)):
+            b(0,y-.055,z,width-.07,.11,h,c)
+            b(x-.055,-.04,z,.11,depth-.15,h,c)
+        b(x-.99,y-.16,0,1.25,.09,2.36,wood)
+        b(x-.99,y-.23,0,1.09,.061,2.26,oak)
+        b(x-.99,y-.28,1.33,.72,.05,.68,iron)
+        b(x-.99,y-.31,1.38,.63,.027,.58,'#768E85')
+        b(x-1.39,y-.317,.95,.094,.105,.128,amber)
+        self.lamp(-x*.43,-.49,False,2.66)
+        self.lamp(x*.39,.65,program in ('校色拼版','驾驶实习','水表登记'),2.71)
+        if program=='竞训计时':
+            self.training(x,y)
+        elif program=='更衣与器材':
+            for i in range(5):
+                a=-x+1.05+i*.81
+                b(a,y-.53,0,.8,.75,2.32,iron)
+                b(a,y-.92,.11,.737,.067,2.08,teal if i in (1,4) else jade)
+                b(a,y-.961,1.61,.185,.023,.147,ivory)
+                for j in range(3):b(a,y-.961,1.87+j*.076,.364,.026,.021,iron)
+            self.bench(-.45,y-2.31,5,oak,-1)
+            for j in range(5):b(-1.56,y-2.31,.496+.078*j,.75,.486,.078,(ivory,blue)[j%2])
+            b(x-.63,-1,0,.89,1.77,.62,amber)
+            for i in range(3):self.g.sphere(self.p(x-.62,-1.54+i*.527,.86),.26,(rust,blue,ivory)[i],12,8)
+        elif program=='供水监控':
+            self.water(x,y)
+        elif program=='水表登记':
+            self.rack(-x+1.84,y-.5,2.84)
+            self.desk(-.51,.22,4.32,.96,jade)
+            b(-.51,.22,0,4.07,.81,.74,teal)
+            for i in range(3):
+                b(-1.86+i*1.48,.21,.813,.59,.48,.17-i*.054,ivory)
+                b(-1.86+i*1.48,.21,.983-i*.054,.6,.488,.035,(blue,rust,wood)[i])
+            for i in range(2):
+                b(-.88+i*1.44,-.25,.82,.055,.05,1.13,iron)
+                b(-1.58+i*1.44,-.25,1.76,1.39,.14,.42,red if i else blue)
+            self.bench(-.41,-1.75,3,teal)
+        elif program=='滚筒印刷':
+            self.press(x,y)
+        elif program=='校色拼版':
+            self.rack(-x+1.98,y-.51,2.97)
+            self.desk(.62,-.27,4.11,1.78,iron)
+            b(.63,-.27,.818,3.87,1.56,.04,'#F8E8CD*0.92')
+            for i,col in enumerate((teal,rust,amber,iron)):
+                b(-.76+.91*i,-.56,.869,.736,.56,.018,col)
+                b(-.76+.91*i,-.11,.87,.74,.192,.023,wood)
+            b(.56,y-.22,1.23,3.11,.09,1.16,oak)
+            for i,col in enumerate((red,blue,teal)):
+                b(-.44+i,y-.29,1.29,.78,.05,1.04,ivory)
+                b(-.44+i,y-.33,1.69,.65,.03,.49,col)
+                b(-.44+i,y-.33,1.5,.49,.03,.076,iron)
+            self.bench(.39,-1.76,2,wood)
+        elif program=='驾驶实习':
+            self.navigation(x,y)
+        elif program=='柴油机教具':
+            b(-.12,y-.18,.91,4.2,.111,1.48,teal)
+            b(-.38,.11,0,3.66,1.37,.72,iron)
+            b(-.44,.11,.72,3.42,1.21,.42,jade)
+            for i in range(4):
+                u=-1.62+i*.793
+                self.g.cyl(self.p(u,.11,1.41),.318,.53,teal,12)
+                self.g.cyl(self.p(u,.11,1.728),.342,.102,ivory,12)
+                self.g.cyl(self.p(u,.11,1.9),.083,.25,red,8)
+                self.line((u,-.463,1.38),(u,-.524,.75),.063,amber)
+            self.line((-1.633,.11,2.02),(1.57,.11,2.02),.083,iron)
+            self.line((1.57,.11,2.02),(1.57,.11,.76),.083,iron)
+            self.bench(-.33,-1.94,4,oak)
+
+    def line(self,a,b,r,c,n=8):
+        self.g.beam(self.p(*a),self.p(*b),r,c,n)
+
+    def dial(self,x,y,z,r,angle):
+        self.line((x,y,z),(x,y-.12,z),r,iron,20)
+        self.line((x,y-.12,z),(x,y-.15,z),r*.87,ivory,20)
+        for i in range(12):
+            a=i*tau/12
+            self.line((x+.687*r*cos(a),y-.162,z+.687*r*sin(a)),
+                      (x+.798*r*cos(a),y-.162,z+.798*r*sin(a)),.011,iron,5)
+        self.line((x,y-.16,z),(x+.68*r*cos(angle),y-.16,z+.68*r*sin(angle)),.023,red,5)
+        self.line((x,y-.168,z),(x,y-.189,z),.044,iron)
+
+    def circle(self,x,y,z,r,thick,palette):
+        for i in range(24):
+            def point(j):
+                a=j*tau/24
+                return x+r*cos(a),y,z+r*sin(a)
+            self.line(point(i),point(i+1),thick,palette[(i//3)%len(palette)])
+
+    def training(self,x,y):
+        # 六道计时板、秒表、救生圈。池畔发令台与计时员工作席错开。
+        b=self.b
+        b(-.56,y-.21,.92,4.27,.15,1.53,wood)
+        b(-.56,y-.31,.986,4.1,.07,1.4,teal)
+        for j in range(6):
+            height=1.066+j*.213
+            b(-2.26,y-.357,height,.302,.023,.133,amber if j==3 else ivory)
+            b(-.85,y-.357,height,1.9-.123*(j%4),.025,.071,ivory)
+            for i in range(4):b(.48+i*.213,y-.357,height,.121,.038,.121,cream if i!=1 else amber)
+        self.dial(2.31,y-.13,1.96,.534,1.02)
+        self.circle(-3.62,y-.38,1.69,.632,.14,[red,ivory])
+        self.desk(-1.43,.43,3.32,.91,oak)
+        self.bench(-1.51,1.31,2,jade,-1)
+        b(-1.92,.42,.813,.81,.52,.39,teal)
+        b(-1.92,.143,.95,.605,.042,.174,iron)
+        # 四位数码管和独立分秒点，面板的字形由七段灯条组成。
+        for i,bits in enumerate(('0110000','1011011','1111001','0110011')):
+            u=-2.132+.13*i+(.033 if i>=2 else 0)
+            for flag,(du,dz,vertical) in zip(bits,((0,.06,0),(.035,.03,1),(.035,-.03,1),
+                         (0,-.06,0),(-.035,-.03,1),(-.035,.03,1),(0,0,0))):
+                if flag=='1':b(u+du,.106,1.033+dz,.015 if vertical else .064,.043,.05 if vertical else .014,cream)
+        for z in (1.015,1.067):b(-1.919,.106,z,.022,.043,.021,cream)
+        for i in range(3):b(-2.18+i*.242,.28,1.203,.126,.118,.038,(red,ivory,amber)[i])
+        # 靠山墙挂发令旗，器材架下层放两叠训练浮板。
+        b(x-.26,.21,2.13,.155,3.78,.161,wood)
+        for k,v in enumerate((-1.34,-.96,-.58,.41,.79,1.17,1.55)):
+            self.line((x-.31,v,2.15),(x-.5,v,2.04),.032,iron)
+            b(x-.47,v,1.313+.05*(k%3),.09,.261,.733-.05*(k%3),(ivory,jade,red,oak,ivory,blue,red)[k])
+        b(x-.66,.52,0,.79,2.97,.123,wood)
+        b(x-.66,.52,.811,.79,2.97,.124,oak)
+        for v in (-.89,.51,1.94):b(x-.66,v,.123,.76,.123,.688,wood)
+        for k in range(4):
+            for v in (-.224,1.26):b(x-.68,v,.125+.139*k,.59,1.02,.132,(ivory,jade,blue,ivory)[k])
+        b(-.849,.324,.819,.56,.392,.069,ivory)
+        self.bench(-1.74,-1.64,5,wood)
+        for i in range(3):
+            b(1.77+i*.59,-1.02,.894,.54,.46,.084,(red,blue,ivory)[i])
+        b(2.36,-1.02,0,1.98,.81,.894,blue)
+        for i in range(5):self.g.sphere(self.p(2.36,-.94+i*.36,1.69),.162,(rust,ivory)[i%2],10,6)
+        self.line((2.36,-1.02,.97),(2.36,-1.02,1.69),.043,iron)
+        self.line((2.36,-1.02,1.69),(2.36,.62,1.69),.041,iron)
+        self.line((2.36,.62,1.69),(2.36,.62,0),.043,iron)
+
+    def water(self,x,y):
+        # 立式水压表和油漆管线图，墙边设备柜、手轮和掀盖式记录台分开。
+        b=self.b
+        b(-.63,y-.21,.72,4.51,.141,1.89,iron)
+        b(-.63,y-.295,.81,4.33,.054,1.714,'#537C73')
+        for i in range(3):
+            u=-2.01+1.301*i
+            self.dial(u,y-.331,1.955,.353,(1.74,.46,2.61)[i])
+            self.line((u,y-.36,1.56),(u,y-.36,1.12),.052,amber)
+        self.line((-2.43,y-.36,1.12),(1.1,y-.36,1.12),.05,amber)
+        # 单台压力记录仪旁保留走纸台与红蓝双笔曲线。
+        self.console(-1.51,.41,1)
+        b(-.14,.41,0,1.335,1.04,.81,teal)
+        b(-.14,.41,.81,1.367,1.22,.104,iron)
+        b(-.121,.63,.914,1.21,.61,.76,oak)
+        b(-.121,.312,1.019,1.051,.041,.567,ivory)
+        for i in range(10):
+            u=-.608+i*.097
+            b(u,.281,1.036,.008,.021,.527,jade)
+            for j in range(2):
+                def sample(k):return 1.206+j*.202+.054*sin(k*1.35+j)+(.048 if k==5 else 0)
+                self.line((u,.258,sample(i)),(u+.097,.258,sample(i+1)),.014,(red,blue)[j],5)
+        for j in range(5):b(-.509+j*.196,.044,.914,.122,.123,.051,(red,ivory,amber,jade,red)[j])
+        for i,col in enumerate((red,blue)):
+            u=1.41+i*.82
+            self.line((u,-1.22,0),(u,-1.22,1.73),.171,teal)
+            self.line((u,-1.22,1.73),(u,.85,1.73),.163,teal)
+            self.line((u,.85,1.73),(u,.85,0),.158,teal)
+            self.line((u,-1.22,1.23),(u,-1.65,1.23),.119,iron)
+            for v in (-1.22,.85):
+                for z,rad,c in ((.12,.276,iron),(.27,.203,col),(1.53,.216,iron)):
+                    self.g.cyl(self.p(u,v,z),rad,.106,c,12)
+            self.line((u,-.71,1.73),(u,-.71,2.132),.049,iron)
+            self.dial(u,-.65,2.19,.187,1.45+i)
+            self.circle(u,-1.66,1.23,.337,.053,[col])
+            for j in range(3):
+                a=j*tau/3
+                self.line((u,-1.66,1.23),(u+.316*cos(a),-1.66,1.23+.316*sin(a)),.033,col)
+
+    def press(self,x,y):
+        b=self.b
+        b(-.69,.18,0,4.37,2.06,.68,iron)
+        for side in (-1,1):b(-.69+1.91*side,.18,.68,.39,2.08,1.23,jade)
+        for s in (-1,1):
+            self.line((-2.49,.18+s*.447,1.21),(1.14,.18+s*.447,1.21),.423,ivory if s<0 else red,14)
+        b(-.67,-1.11,.72,2.84,.79,.14,ivory)
+        b(-.67,-1.67,0,2.85,.49,.741,wood)
+        for j in range(4):b(-.67,-1.67,.75+j*.073,2.7,.411,.061,ivory)
+        for u,v in ((-3.84,1.13),(-3.9,-.05),(-3.81,-1.33)):
+            self.g.cyl(self.p(u,v,.71),.545,1.42,ivory,18)
+            self.g.cyl(self.p(u,v,1.428),.152,.019,wood,12)
+        self.rack(1.86,y-.53,2.49,False)
+        b(2.48,-.86,0,.8,.76,1.41,teal)
+        for j in range(3):b(2.23+j*.231,-.86,1.413,.126,.126,.098,(red,amber,jade)[j])
+
+    def navigation(self,x,y):
+        b=self.b
+        b(-.45,y-.22,.82,4.9,.18,1.71,wood)
+        b(-.45,y-.343,.9,4.74,.081,1.553,'#95C6BD')
+        for j in range(8):
+            self.line((-2.43+.52*j,y-.41,1.6+.42*sin(j)),
+                      (-2.43+.52*(j+1),y-.41,1.6+.42*sin(j+1)),.041,red)
+        self.circle(-3.81,y-.36,1.59,.556,.111,[ivory,rust])
+        self.console(1.51,.55,2)
+        b(-1.35,-.61,0,.87,.76,1.27,teal)
+        self.line((-1.35,-.61,1.25),(-1.35,-1.27,1.25),.138,amber)
+        self.circle(-1.35,-1.28,1.25,.766,.078,[wood])
+        for i in range(8):
+            a=tau*i/8
+            self.line((-1.35,-1.28,1.25),(-1.35+.95*cos(a),-1.28,1.25+.95*sin(a)),.052,oak)
+        self.dial(-1.35,-.65,1.66,.291,2.25)

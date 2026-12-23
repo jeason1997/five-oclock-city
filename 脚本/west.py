@@ -7,6 +7,7 @@ from skyline import rink
 
 def build(g):
     import high_rooms as hr
+    import institute
     stone='#CCBCA0'; pale='#D9CAAB'; amber='#F8C36D*1.4'
     deep='#324246'; blue='#32626C'; green='#75A098'; red='#9B4037'
     rose='#B37E6D'; beige='#A99886'; iron='#493B39'; gold='#CF8B40'
@@ -28,16 +29,16 @@ def build(g):
                 if k not in rooms:
                     b(x,y,z+k*step,w,d,step,c)
                     continue
-                label,method,u,v,W,D=rooms[k]
                 h=step-.46 if k==n-1 else step
-                room=hr.Hall(g,label,u,v,z+k*step,h)
+                room=hr.Hall(g,rooms[k],x,y,z+k*step,h)
+                # 海燕冰室保留入口机位，北面封成后厨墙，东西窗各留一组卡座。
                 hr.shell(g,hr.rect(x,y,w,d),z+k*step,h,c,.704,.402,3.12,
-                         doors=(0,1) if not k else ())
-                if method=='餐厅':room.cafe(W,D)
-                if method=='阅览':room.cafe(W,D,True)
-                if method=='机房':room.control(W,D)
-                if method=='教室':room.offices(W,D)
-                if method=='礼堂':room.stage(W,D,2.5)
+                         doors=(0,1),skip=(2,))
+                room.b(0,d/2-.12,0,w,.24,room.h,pale)
+                room.b(0,d/2-.26,0,w,.06,1.27,blue)
+                for s in (-1,1):
+                    room.b(s*(w/2-.73),.84,0,1.44,.23,room.h,c)
+                room.cafe(w-1.1,d-.52)
                 room.finish()
         else:
             b(x,y,z,w,d,n*step-.19,c)
@@ -138,16 +139,14 @@ def build(g):
     plaque('登雲邨',-109.68,-107.2,107.8,5.32,17,red,1,True)
     b(-112,-108,97.85,4.21,5,19.2,stone)
     part('西山 · 门洞里的餐厅和升降梯')
-    flats(-126,-129,97.83,20,10,4,green,1,rooms={
-        i:('登云邨 · 海燕冰室 %d'%(i+1),'餐厅' if i<3 else '阅览',-126,-129,18.9,9.74)
-        for i in range(4)})
+    flats(-126,-129,97.83,20,10,4,green,1,rooms={0:'登云邨 · 海燕冰室 1'})
     plaque('海燕冰室',-126,-134.43,109.14,18.6,3.52,blue)
     flats(-115,-64,97.83,17,12,3,rose)
     b(-106.4,-119,-95.95,5,9,193.95,beige)
     for j in range(21):b(-103.78,-119,9.5+j*4.15,.37,5.3,2.72,deep)
     walk(g,'登云邨至工人招待所',[(-106,-119,58),(-97,-116.6,58)],3.4,'glass')
 
-    # 十字交叠的旧设计院。纵、横翼各自有整层教室和外挑的工艺试验室。
+    # 十字交叠的旧设计院。各楼翼从实体墙里掏出一处临窗用房。
     part('机电设计院 · 三根交通核')
     b(-134,-6,118.17,59.2,98,2.21,beige)
     b(-134,-6,120.38,60.1,98.6,.69,stone)
@@ -168,22 +167,7 @@ def build(g):
             (-118,-5,19,91,236,5,stone),(-133,-12,70,17,258,4,green)]):
         part('机电设计院 · '+['广播器材','装配试验','学员宿舍','研究所','绘图楼','空中大礼堂','报务学校','少年活动站'][j])
         b(x,y,z-1,w+.86,d+.86,1,iron)
-        # 电梯核贯穿各翼，教室和机房布置在悬挑端，跨层斜撑避开前排座椅。
-        spaces=[
-            ('广播器材 · 联调席','机房',-121.8,-32,21,12),
-            ('装配试验 · 工位','教室',-119,25,21,12),
-            None,
-            ('研究所 · 终端室','教室',-150,-4,12,23),
-            ('绘图楼 · 设计室','教室',-116,-29,27,14),
-            ('空中大礼堂 · 讲堂','礼堂',-113,22,19,14),
-            ('报务学校 · 机房','教室',-118,20,12,25),
-            ('少年活动站 · 读书室','阅览',-106,-12,11,12)]
-        rooms=None
-        if spaces[j]:
-            label,method,u,v,W,D=spaces[j]
-            rooms={k:(label+' %d'%(k+1),method if k==2 else '教室',u,v,W,D)
-                   for k in range(1,n)}
-        flats(x,y,z,w,d,n,c,2,3.55,rooms)
+        institute.wing(g,j,x,y,z,w,d,n,c)
         # 翼端斜托与窗间深肋。
         for s in (-1,1):
             for t in (-1,1):
@@ -311,8 +295,7 @@ def build(g):
         cyl(x,-150,125.52+12*j,1.22,.04,deep)
     # 中街上方，青年工人宿舍从南岸向北挑出四层，再转向接入正街东楼。
     part('工会 · 青工公寓与连体大食堂')
-    flats(-25,-42.7,40.72,9.35,31.6,4,green,1,rooms={
-        i:('工会 · 第二食堂 %d'%(i+1),'餐厅',-25,-43.12,8.83,28.3) for i in range(4)})
+    institute.wing(g,8,-25,-42.7,40.72,9.35,31.6,4,green,3.22)
     flats(-29.3,-22,40.72,12,13,4,stone,2)
     for x in [-29,-21.15]:
         g.beam((x,-56.6,34.91),(x,-48.1,40.9),.51,iron,5)

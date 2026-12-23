@@ -198,23 +198,91 @@ def build(g):
     house(-15,127,204,16,22,7,wall,3)
     for i in range(8):
         x=-23+i*2.52
-        g.extrude([(x,111,157),(x,106,162),(x,102.3,185),(x,111,191)],(.78,0,0),stone)
-    # 斜窗沿每一层的标高退进，内排书架贴北墙，窗口留阅览桌。
+        # 原先整片实心三角肋会穿过阅览桌；内缘贴住斜窗，只向街面出挑。
+        g.extrude([(x,111,157),(x,105.44,162),(x,101.94,184.75),(x,111,191),
+                   (x,111,184.75),(x,103.05,184.75),(x,106.55,162),(x,111,162)],(.78,0,0),stone)
+    # 七跨斜窗随混凝土肋向外挑出。二层西侧开阅览室，四层东侧开缩微文献室。
     g.extrude([(-22.9,110,159),(-22.9,106.4,162),(-22.9,111,162)],(18.1,0,0),dark)
     g.extrude([(-22.9,111,184.75),(-22.9,102.9,184.75),(-22.9,111,190)],(18.1,0,0),dark)
+    split=-22.61+3*2.52
     for j in range(5):
         y=106.4-.7*j
         u=162+4.55*j
-        room=hr.Hall(g,'图书馆 · 阅览室 %d'%(j+1),-13.85,108.64-.35*j,u,4.55)
-        def bay(v):return [(-22.9,v),(-4.8,v),(-4.8,110.93),(-22.9,110.93)]
-        hr.shell(g,bay(y),u,4.55,ochre,.81,.41,2.52,bay(y-.7))
-        for k in range(5):
-            room.rack((k-2)*3.25,1.682+.35*j,3.16)
-            room.desk((k-2)*3.25,-.762-.35*j,2.49,.851,hr.oak)
-            room.bench((k-2)*3.25,.122-.35*j,3,glaze,-1)
-            room.b((k-2)*3.25,-.812-.35*j,.817,.672,.371,.061,chalk)
-            if k%2==0:room.lamp((k-2)*3.25,-.62,True)
-        room.finish()
+        def skin(a,b,h,k,c,recess=0):
+            pts=[(x,y-.7*r/4.55+recess,u+r) for x,r in ((a,h),(b,h),(b,k),(a,k))]
+            if c is None:g.glaze(pts)
+            else:g.poly(pts,c)
+        if j in (1,3):
+            a,b=(-22.9,split) if j==1 else (split,-4.8)
+            x=(a+b)/2
+            rear=110.54
+            room=hr.Hall(g,'图书馆 · '+('报刊阅览室' if j==1 else '缩微文献室'),x,y,u,4.55)
+            # 封住连接主塔的后墙，侧窗和斜窗共用一间房。
+            def bay(v):return [(a,v),(b,v),(b,110.87),(a,110.87)]
+            hr.shell(g,bay(y),u,4.55,ochre,.81,.41,2.52,bay(y-.7),
+                     skip=(0,2,1 if j==1 else 3))
+            box(x,rear+.08,u+.12,b-a,.16,room.h,chalk)
+            box(x,rear-.035,u+.12,b-a,.08,1.24,glaze)
+            box(split,(rear+y)/2,u+.12,.26,rear-y+.15,room.h,wall)
+            door=split+(-1 if j==1 else 1)*1.24
+            box(door,rear-.105,u+.12,1.37,.12,2.72,iron)
+            box(door,rear-.18,u+.12,1.22,.063,2.3,hr.wood)
+            box(door,rear-.228,u+1.28,.86,.05,.91,glaze)
+            if j==1:
+                room.rack(-2.21,4.39,2.41)
+                room.rack(.27,4.39,2.35)
+                room.desk(-.48,1.90,4.23,1.12,hr.oak)
+                room.bench(-.54,2.84,3,glaze,-1)
+                for dx in (-1.83,-.46,.69):
+                    room.b(dx,1.76,.813,.67,.46,.035,chalk)
+                room.b(.98,1.74,.85,.64,.42,.15,oxide)
+                room.lamp(-1.54,1.89,True)
+                room.lamp(1.18,1.89,True)
+                closed=(split,-4.8)
+            else:
+                # 老式缩微阅读机，显影屏下方为走片台和两只卷盘。
+                room.desk(-1.38,2.23,3.08,1.23)
+                room.b(-1.38,2.24,.812,1.67,.93,1.62,glaze)
+                room.b(-1.38,1.755,1.35,1.49,.10,.97,iron)
+                room.b(-1.38,1.688,1.43,1.32,.05,.81,lit)
+                room.b(-1.38,1.52,.93,1.76,.62,.089,hr.oak)
+                for r in (-1,1):
+                    for z0,R,col in [(1.019,.243,iron),(1.14,.195,wall),(1.155,.07,dark)]:
+                        g.cyl(room.p(-1.38+.48*r,1.49,z0+.061),R,.122,col,16)
+                room.bench(-1.24,.81,1,oxide)
+                # 另一侧是地图桌，长卷两端压着木轴，背后有分层底片柜。
+                room.desk(2.37,2.82,2.55,1.57,hr.wood)
+                room.b(2.37,2.82,.813,2.19,1.38,.02,chalk)
+                for r in (-1,1):
+                    g.beam(room.p(2.37+1.03*r,2,.918),room.p(2.37+1.03*r,3.63,.918),.098,wall,12)
+                    room.b(2.37+.28*r,2.82,.835,.085,1.31,.009,glaze)
+                room.b(1.17,5.54,0,5.81,.92,2.31,iron)
+                for col in range(4):
+                    for row in range(5):
+                        a0=-.95+col*1.41
+                        room.b(a0,5.02,.11+.429*row,1.36,.16,.39,hr.jade)
+                        room.b(a0,4.914,.26+.429*row,.41,.08,.097,chalk)
+                room.lamp(-1.37,2.27)
+                room.lamp(2.37,2.8,True)
+                closed=(-22.9,split)
+            room.finish()
+        else:
+            closed=(-22.9,-4.8)
+        lo,hi=closed
+        g.extrude([(lo,y+.09,u),(lo,110.86,u),(lo,110.86,u+4.55),(lo,y-.61,u+4.55)],
+                  (hi-lo,0,0),wall)
+        skin(-22.9,-4.8,0,.81,ochre)
+        skin(-22.9,-4.8,4.14,4.55,ochre)
+        for k in range(7):
+            q=-22.61+2.52*k
+            active=(j==1 and k<3) or (j==3 and k>=3)
+            skin(q,q+2.52,.81,4.14,None if active else glass[(k+2*j)%5])
+            skin(q+1.22,q+1.30,.81,4.14,iron,-.043)
+            skin(q,q+2.52,3.37,3.46,iron,-.052)
+            if not active and (j+k)%3==1:
+                for strip in range(7):
+                    top=3.36-.186*strip
+                    skin(q,q+2.52,top-.14,top,shade,-.021)
     for j in range(5):
         box(-13.8,106.5-j*.70,162.7+j*4.55,18.6,.88,.48,ochre)
     sign('图书馆',-13.8,110.3,191,17,5.2,glaze)

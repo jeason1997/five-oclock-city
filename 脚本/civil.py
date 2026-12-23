@@ -48,7 +48,7 @@ class Hall:
     def book(self,x,y,z,w,h,c):
         self.g.poly([self.p(x+a*w,y,z+b*h) for a,b in ((-.5,0),(.5,0),(.5,1),(-.5,1))],c)
 
-    def skin(self,c,style=0,entry=True):
+    def skin(self,c,style=0,entry=True,openings=None,key=0):
         # 窗间墙、门楣与楼板围出真实连续的内部空间。门厅一层留门洞。
         b,h=self.b,self.h
         b(0,0,-.13,self.w,self.d,.13,self.tile)
@@ -92,6 +92,10 @@ class Hall:
                     band(u,top-.14,span,.14,self.accent)
                     band(u,top-.18,span,.04,LIT)
                     continue
+                if openings is not None:
+                    # 窗扇内退，未开放开间由玻璃后的暗衬、布帘或卷帘遮住。
+                    from civil_wings import shade
+                    shade(band,u,sill,top,span,j in openings[face],key+face*41+j*17)
                 self.g.glaze([self.p(*pos(u+a*span,.063),z)
                               for a,z in [(-.5,sill),(.5,sill),(.5,top),(-.5,top)]])
                 band(u,sill,span,.062,DARK,.035,.184)
@@ -397,8 +401,12 @@ def levels(g,name,x,y,z,w,d,n,c,kind,style=0,step=2.85):
     for j in range(n):
         g.group('43 公建与营业楼层',f'{name} · {j+1:02}层{kind}')
         hall=Hall(g,x,y,z+step*j+.13,w,d,step-.13,17*j+sum(map(ord,name)))
-        hall.skin(c,style,not j or kind in ('候车','教室'))
-        hall.furnish(kind,j)
+        if n==1:
+            hall.skin(c,style,True)
+            hall.furnish(kind,j)
+        else:
+            from civil_wings import floor
+            floor(hall,name,c,style,kind,j,n)
         if not j and kind in ('门诊','候车','邮局','典当'):
             w1=min(w*.74,13)
             count=max(1,int(w1/1.94))

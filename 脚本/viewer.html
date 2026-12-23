@@ -102,6 +102,7 @@ dt{font-weight:600;color:#fff}dd{margin:0;color:#d0d6d5;text-align:right}
       <button title="车站与交通 T" data-zone="4">交通</button>
       <button title="学校、医院和工厂等 P" data-zone="5">公建</button>
       <button title="地标内景 J" data-zone="6">地标</button>
+      <button title="办公楼与厂校的窗内外" data-zone="7">厂校</button>
     </nav>
   </div>
   <div class="tools pane">
@@ -261,7 +262,7 @@ window.addEventListener('error',e=>{
   const wide=i=>[1,11,20,21].includes(i);
   const alternate=i=>i%20<10?i+10:i-10;
   let indoor=2;
-  const last=[0,20,40,60,80,100,120],groupOf=i=>Math.floor(i/20);
+  const last=[0,20,40,60,80,100,120,140],groupOf=i=>Math.floor(i/20);
   function select(i){
     if(!VIEWS[i])return;
     release();view=i;
@@ -300,8 +301,9 @@ window.addEventListener('error',e=>{
   }
   function rotate(dx,dy){
     const s=2*Math.tan(fov*Math.PI/360)/Math.max(1,canvas.clientHeight);
-    yaw+=dx*s*(orbit?-1:1);
-    pitch=limit(pitch+dy*s*(orbit?1:-1),-1.563,1.563);
+    // 环绕时固定注视点，让近处的景物跟随拖动；飞行时固定相机位置。
+    yaw+=dx*s;
+    pitch=limit(pitch-dy*s,-1.563,1.563);
     request();
   }
   function zoom(factor){fov=limit(fov*factor,12,105);request()}
