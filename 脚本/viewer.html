@@ -26,6 +26,10 @@ svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:
 .brand{gap:9px;padding:10px 13px;letter-spacing:1px;white-space:nowrap}
 .brand{padding:4px 5px 4px 12px;gap:5px}.brand b{padding-right:6px}
 .brand button{letter-spacing:.6px}
+#core{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:34px;padding:0 10px;border-radius:7px;background:var(--gold);color:#252b2b;font-weight:650;text-decoration:none;letter-spacing:0;touch-action:manipulation}
+#core svg{width:15px;height:15px;color:inherit}
+#core:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+@media(hover:hover){#core:hover{background:#ffe3b6}}
 @media(max-width:820px){header{flex-wrap:wrap}header .brand{padding:4px 5px 4px 9px}header .tools{margin-left:auto}}
 @media(max-width:640px){header{align-items:flex-start;flex-direction:column}header .tools{margin-left:0}header .tools button{padding:0 6px}header .tools .mode span{display:none}header .tools .mode svg{display:block}#help{max-height:calc(100% - 185px)}}
 .brand b{font-size:15px}.brand span{color:#d3d7d5;font-size:12px;border-left:1px solid var(--line);padding-left:10px}
@@ -75,6 +79,19 @@ dt{font-weight:600;color:#fff}dd{margin:0;color:#d0d6d5;text-align:right}
   #rooms button{padding:0 8px}
 }
 @media(max-width:370px){#rooms button{padding:0 7px}}
+@media(max-width:470px){
+  header .brand{gap:4px;padding-left:6px}
+  .brand button{padding:0 6px}
+  #core{padding:0 8px}
+  #core svg{display:none}
+}
+@media(max-width:330px){
+  header .brand{gap:2px}
+  .brand button{padding:0 5px}
+  .brand>svg,.brand>.line{display:none}
+  header .tools{gap:1px}
+  header .tools button{padding:0 4px}
+}
 @media(max-height:500px) and (min-width:645px){
   header{flex-direction:row;align-items:flex-start}
   .brand:has(#rooms:not([hidden])){margin-bottom:0}
@@ -96,6 +113,7 @@ dt{font-weight:600;color:#fff}dd{margin:0;color:#d0d6d5;text-align:right}
     <button id="street" title="中街与下城 G">街巷</button>
     <button id="inside" title="室内漫游 I" aria-controls="rooms">室内</button>
     <button id="map" title="鸟瞰全城 M">全城</button>
+    <a id="core" href="核心区漫游.html?view=06" title="进入核心精模 · 穿楼地铁">核心精模<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
     <nav id="rooms" class="pane" aria-label="室内分区" hidden>
       <button title="进入街铺与住宅" data-zone="2">街坊</button>
       <button title="转角窗 C" data-zone="3">转角窗</button>
@@ -267,6 +285,10 @@ window.addEventListener('error',e=>{
     if(!VIEWS[i])return;
     release();view=i;
     const group=groupOf(i),tab=i%10,alt=alternate(i);
+    // 佛前桥的近景和全景共用精模 03，其余机位进入穿楼地铁。
+    const atBridge=group===0&&tab===2;
+    $('core').href='核心区漫游.html?view='+(atBridge?'03':'06');
+    $('core').title='进入核心精模 · '+(atBridge?'佛前桥':'穿楼地铁');
     if(i!==1&&i!==11)last[group]=i;
     $('upper').setAttribute('aria-pressed',String(group===1));
     if(group>=2)indoor=group;

@@ -9,6 +9,8 @@ def pack():
     lamps=(ROOT/'过程'/'lamps.json').read_text('utf8')
     v=(ROOT/'过程'/'views.json').read_text('utf8')
     page=(HERE/'viewer.html').read_text('utf8')
+    if not (ROOT/'核心区漫游.html').is_file():
+        page=page.replace('<a id="core"', '<a hidden id="core"')
     page=page.replace('/*ENGINE*/',(HERE/'render.js').read_text('utf8')).replace('/*DATA*/',f"const VIEWS={v};const BOUNDS={bounds};const LAMPS={lamps};const MODEL='{data}';")
     path=ROOT/'街区漫游.html'
     path.write_text(page,'utf8')

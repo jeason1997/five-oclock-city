@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>五点钟 · 核心区精修对照</title>
+<style>
+*{box-sizing:border-box}
+body{background:#171c1e;color:#ede7d9;font:15px/1.45 "Microsoft YaHei",sans-serif;margin:0}
+main{max-width:1610px;margin:auto;padding:18px clamp(12px,3vw,46px)}
+header,nav,footer,.bar{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+header,footer,.bar{justify-content:space-between}
+h1{font:600 25px/1.4 "SimSun",serif;letter-spacing:.06em;margin:0}
+small{font:12px/1.6 sans-serif;color:#aab9b6;letter-spacing:.08em}
+nav{margin:15px 0}button,select,a{font:inherit;color:inherit;text-decoration:none}
+button,select{padding:6px 10px;border:1px solid #465153;background:#20282a;border-radius:4px;cursor:pointer}
+button[aria-pressed=true]{background:#d6bd91;color:#182026;border-color:#d6bd91}
+a,button[aria-pressed=false]:hover{color:#f7d196}a{text-decoration:underline;text-underline-offset:5px}
+label,footer,p{font-size:13px;color:#bbc5c5}
+label select{margin-left:9px}
+figure{--split:40%;position:relative;aspect-ratio:3/2;margin:9px auto 0;max-height:max(250px,calc(100vh - 249px));max-width:100%;overflow:hidden;touch-action:pan-y;background:#0e1415;cursor:ew-resize;user-select:none}
+img{display:block;height:100%;width:100%;object-fit:contain;pointer-events:none}
+#before{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+#divider{position:absolute;top:0;bottom:0;width:2px;left:var(--split);background:#ffeece;box-shadow:0 0 3px #151719}
+#divider:after{content:"◂　▸";position:absolute;left:1px;top:50%;transform:translate(-50%,-50%);background:#171c1ecc;border:1px solid #ffeece;color:#ffeece;border-radius:99px;width:44px;line-height:32px;text-align:center}
+input{width:100%;accent-color:#d6bd91;margin:9px auto;display:block;cursor:ew-resize}
+p{margin:6px 0}footer{border-top:1px solid #40494b;padding-top:10px}
+@media(max-width:710px){button,select{font-size:13px}h1{font-size:22px}figure{max-height:none}label{width:100%}}
+</style>
+<main>
+<header><h1>五点钟 · 灰青午后</h1><small>核心区　/　BLENDER CYCLES　/　<a href="过程/西斜撑剖面.html" target="_blank">西梁纵剖 ↗</a></small></header>
+<nav aria-label="机位"></nav>
+<div class="bar"><label>左侧对照<select id="mode"></select></label>
+<span>右侧　<a id="link" target="_blank">精修原图 ↗</a></span></div>
+<figure id="stage"><img id="sample" alt="本轮精修"><img id="before" alt="对照图"><span id="divider"></span></figure>
+<input type="range" aria-label="左侧对照图所占百分比" min="0" max="100" value="36" step=".1">
+<footer><span id="note"></span><a id="leftlink" target="_blank">打开左图 ↗</a></footer>
+<p>拖动分隔线，或用方向键微调。06 可单独对比烟羽，03 与 06 可对照美术稿。两张美术稿与真实三维机位有构图差异。</p>
+</main>
+<script>
+const $=q=>document.querySelector(q)
+const shots=[
+ ['53','窗间墙座','底板贴在两侧实墙，窗扇和雨披可见。'],
+ ['54','销轴近景','支座、开口销、夹板、锈蚀和露底漆。'],
+ ['55','挑板仰视','上座落在横梁下方，可见梁身拼接和加劲肋。'],
+ ['32','圆窗楼转角','和原镜头一致，检查两根斜撑与外廊、空调及雨棚的关系。'],
+ ['06','穿楼地铁','两张烟羽对照保留相同的灰青色远雾和光照。'],
+ ['03','佛前桥','桥面灯具、石刻和门诊楼近处的电线。']]
+const stage=$('#stage'),range=$('input'),mode=$('#mode')
+function change(id){
+ const [num,title,note]=shots.find(x=>x[0]===id)
+ const images=id==='06'||id==='03'
+   ? [...(id==='06'?[['关闭烟羽，保留远雾','过程/关闭烟雾_06.png']]:[]),
+      ['原核心精模','预览/精模_'+num+'_'+title+'.png'],
+      ['美术确认稿','docs/art-v2/原图/'+(id==='03'?'04_佛前桥':'01_穿楼地铁_灰青午后_细节版')+'.png']]
+   : [['修前斜撑','过程/旧撑_'+num+'.png']]
+ for(const btn of document.querySelectorAll('button'))btn.setAttribute('aria-pressed',btn.dataset.id===id)
+ mode.replaceChildren(...images.map(([name,path])=>new Option(name,path)))
+ mode.onchange=()=>{
+   $('#before').src=$('#leftlink').href=mode.value
+   $('#before').alt=mode.selectedOptions[0].textContent
+   $('#note').textContent=id+'　'+title+'　·　'+(mode.selectedIndex===0?note:$('#before').alt)
+ }
+ $('#sample').src=$('#link').href='过程/精修_'+id+'.png'
+ $('#sample').alt='精修 · '+title
+ mode.onchange()
+}
+function move(v){range.value=v;stage.style.setProperty('--split',range.value+'%')}
+function scrub(e){const b=stage.getBoundingClientRect();move(100*(e.clientX-b.left)/b.width)}
+for(const [id,name] of shots){
+ const b=document.createElement('button');b.textContent=id+'　'+name;b.dataset.id=id
+ b.onclick=()=>change(id);$('nav').appendChild(b)
+}
+stage.onpointerdown=e=>{stage.setPointerCapture(e.pointerId);scrub(e)}
+stage.onpointermove=e=>{if(stage.hasPointerCapture(e.pointerId))scrub(e)}
+range.oninput=()=>move(range.value)
+move(36);change('53')
+</script>
+</html>

@@ -100,6 +100,6 @@ for center in (-12.05,2.75,17.55):
 report['车轮与轨道接触']={'字段':['X','Y','踏面高度','轨顶高度','间距毫米'],'读数':touch,'未通过':[p for p in touch if p[-1] is None or abs(p[-1])>.3]}
 print('轮轨接触实测',len(touch),'异常',report['车轮与轨道接触']['未通过'])
 report['异常外部依赖']=bool(report['外部库'] or report['外部图像'] or report['外部字体'])
-(root/'过程'/'核心精模检查.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
+(root/'过程'/globals().get('报告名称','核心精模检查.json')).write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
 print('桥与列车',report['桥头接缝与通行净高'],report['车厢走道'],report['月台边缘'])
 print('原始多边形与三角面',report['原始多边形'],report['求值三角形'])

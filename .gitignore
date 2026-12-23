@@ -5,6 +5,7 @@
 /五点钟_街区布局.blend
 /五点钟_核心精模.blend
 /街区漫游.html
+/核心区漫游.html
 *.blend[0-9]*
 __pycache__/
 *.py[cod]

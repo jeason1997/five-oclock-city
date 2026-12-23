@@ -33,10 +33,15 @@ async function setup(canvas) {
     }
     return {p,loc};
   }
+  const detailed=typeof CORE!=='undefined';
+  // 精模坐标是构件包围盒内的归一化坐标，布局版沿用世界坐标。
+  const position=detailed?
+    'layout(location=0) in vec3 local; uniform vec3 low,span; vec3 world(){return low+local*span;}':
+    'layout(location=0) in vec3 local; vec3 world(){return local;}';
   const depth=program(`
-    layout(location=0) in vec3 pos;
+    ${position}
     uniform mat4 light;
-    void main(){gl_Position=light*vec4(pos,1.);}
+    void main(){gl_Position=light*vec4(world(),1.);}
   `,`void main(){}`);
   const sky=program(`
     uniform vec3 zView;
@@ -56,39 +61,45 @@ async function setup(canvas) {
   `);
   // 玻璃薄片有轻微天光反射。正面可看清屋内，侧看时反射随掠射角增强。
   const panes=program(`
-    layout(location=0) in vec3 pos;
+    ${position}
     layout(location=1) in vec3 normal;
     uniform mat4 camera;
     out vec3 at,axis;
-    void main(){at=pos;axis=normal;gl_Position=camera*vec4(pos,1.);}
+    void main(){at=world();axis=normal;gl_Position=camera*vec4(at,1.);}
   `,`
     in vec3 at,axis;
     uniform vec3 eye;
     out vec4 outColor;
     void main(){
-      vec3 v=normalize(eye-at),n=normalize(axis);
+      vec3 v=normalize(eye-at),n=normalize(dot(axis,axis)>.01?axis:cross(dFdx(at),dFdy(at)));
       float facing=abs(dot(v,n));
       vec3 refl=reflect(-v,n);
       float sky=smoothstep(-.35,.65,refl.z);
       vec3 c=mix(vec3(.19,.28,.29),vec3(.75,.86,.91),sky);
-      outColor=vec4(c,.082+.42*pow(max(1.-facing,0.),3.));
+      ${detailed?`
+      c=mix(vec3(.067,.122,.136),vec3(.43,.54,.57),sky);
+      outColor=vec4(c,.29+.38*pow(max(1.-facing,0.),3.));
+      `:'outColor=vec4(c,.082+.42*pow(max(1.-facing,0.),3.));'}
     }
   `);
   const city=program(`
-    layout(location=0) in vec3 pos;
-    layout(location=1) in vec3 normal;
+    ${position}
+    layout(location=1) in vec4 normal;
+    flat out float surface;
     layout(location=2) in vec4 rgba;
     uniform mat4 camera;
     out vec3 worldPos, nrm;
     out vec4 paint;
     void main() {
-      worldPos=pos; nrm=normal; paint=rgba;
-      gl_Position=camera*vec4(pos,1.);
+      worldPos=world(); nrm=normal.xyz; paint=rgba;
+      surface=${detailed?'normal.w':'0.'};
+      gl_Position=camera*vec4(worldPos,1.);
     }
   `,`
     precision highp sampler2DShadow;
     in vec3 worldPos, nrm;
     in vec4 paint;
+    flat in float surface;
     uniform mat4 light;
     uniform vec3 eye, sun;
     // 每盏室内灯用三个向量描述。按房间净空限制补光，避免照穿楼板或相邻墙。
@@ -122,6 +133,12 @@ async function setup(canvas) {
       vec2 s=texel.x*vec2(.76,.39);
       float lit=.25*(texture(shadowMap,p+vec3(s,0.)) + texture(shadowMap,p-vec3(s,0.))
           +texture(shadowMap,p+vec3(-s.y,s.x,0.))+texture(shadowMap,p+vec3(s.y,-s.x,0.)));
+      ${detailed?`
+      vec2 ring=s*2.38;
+      float wash=.25*(texture(shadowMap,p+vec3(ring,0.))+texture(shadowMap,p-vec3(ring,0.))
+          +texture(shadowMap,p+vec3(-ring.y,ring.x,0.))+texture(shadowMap,p+vec3(ring.y,-ring.x,0.)));
+      lit=mix(lit,wash,.42);
+      `:''}
       return mix(lit,.34,rim);
     }
     // 两层固定在世界坐标的褪色与水渍，远离观察点时压低高频成分。
@@ -159,10 +176,39 @@ async function setup(canvas) {
       if(litCount>0) local=windowLight(worldPos,n)*(1.-smoothstep(17.,22.,distance(eye,worldPos)));
       vec3 color=reflectance*((ambient+direct+local)*(1.+patina)+paint.a*7.96875);
       // 保留乳白墙面受光时的色阶，避免高光整片截白。
+      ${detailed?`
+      float dark=1.-smoothstep(.1,.89,abs(n.z));
+      float grey=dot(reflectance,vec3(.24,.66,.1));
+      reflectance=mix(reflectance,vec3(grey),.19);
+      color=reflectance*((ambient*vec3(.92,.975,.925)+direct*.71+local)*(1.+patina*.68)+paint.a*5.6);
+      float dirt=mottling(worldPos*vec3(10.,10.,.54));
+      float pits=mottling(worldPos*vec3(61.,61.,27.));
+      float porous=1.-smoothstep(.01,.19,abs(surface-.472));
+      float steel=1.-smoothstep(.01,.19,abs(surface-.236));
+      float stone=smoothstep(.80,.90,surface);
+      float tile=smoothstep(.56,.69,surface)*(1.-stone);
+      float grain=clamp((.24-dirt)*.42,.0,.34)*(1.-abs(n.z));
+      color*=vec3(1.065,1.046,1.002)*(1.-grain*(.26+.74*porous));
+      color+=reflectance*vec3(.135,.106,.084)*(1.-shade*.6);
+      vec3 micro=normalize(n+vec3(pits,dirt,pits-dirt)*(.047*detail));
+      float spec=pow(max(dot(micro,normalize(sun+v)),0.),mix(12.,59.,steel+tile));
+      color+=(.016+steel*.24+tile*.095)*vec3(1.,.88,.67)*shade*spec;
+      color+=vec3(.058,.082,.099)*pow(1.-max(dot(n,v),0.),3.)*(steel+.6*tile);
+      float water=mottling(worldPos*vec3(4.,4.,.22))*.16+mottling(worldPos*vec3(21.,21.,.91))*.085;
+      color*=1.+pits*detail*(.04+.075*porous)+water*porous*dark;
+      // 造像为砂岩，保留石粒与朝上的漫反射，避开楼体雨水竖纹。
+      color*=1.+stone*(.15*mottling(worldPos*1.62)+.092*pits*fine+.19*n.z+.027);
+      `:''}
       vec3 over=max(color-vec3(.66),vec3(0.));
       color=min(color,vec3(.66))+.34*over/(over+.34);
       float amount=mix(1.,.48,incidence*shade)*(1.-smoothstep(0.,.075,paint.a));
-      outColor=vec4(pow(max(color,vec3(0.)),vec3(1./2.2)),amount);
+      vec3 rgb=pow(max(color,vec3(0.)),vec3(1./2.2));
+      ${detailed?`
+      float mist=1.-exp(-.00245*max(0.,length(eye-worldPos)-13.));
+      rgb=mix(rgb,vec3(.719,.766,.791),mist);
+      amount*=1.19*(1.-mist);
+      `:''}
+      outColor=vec4(rgb,amount);
     }
   `);
   async function upload(){
@@ -197,20 +243,22 @@ async function setup(canvas) {
     if(gl.getError()!==gl.NO_ERROR) throw new Error('显存不足，无法加载街区。');
     return bytes/20;
   }
-  const count=await upload();
+  const count=detailed?0:await upload();
   const glassCount=BOUNDS.reduce((n,b)=>n+(b[7]?b[0]:0),0);
   const vao=gl.createVertexArray();
   gl.bindVertexArray(vao);
-  for(const [idx,num,type,norm,off] of [[0,3,gl.FLOAT,false,0],[1,3,gl.BYTE,true,12],[2,4,gl.UNSIGNED_BYTE,true,16]]){
+  const drawCore=detailed?await coreMeshes(gl):null;
+  const drawPlume=detailed?makePlume(gl,program):null;
+  if(!detailed)for(const [idx,num,type,norm,off] of [[0,3,gl.FLOAT,false,0],[1,3,gl.BYTE,true,12],[2,4,gl.UNSIGNED_BYTE,true,16]]){
     gl.enableVertexAttribArray(idx);
     gl.vertexAttribPointer(idx,num,type,norm,20,off);
   }
   const compact=matchMedia('(pointer: coarse)').matches;
   const sun=unit([-.27,-.846,.68]);
-  const center=[0,-32,161];
+  const center=detailed?[0,0,23]:[0,-32,161];
   const axes=basis(times(sun,-1));
   // 深度轴包含外围高层的遮挡，投影面兼顾上层建筑和南外环。
-  const extent=axes.map((v,i)=>dot(v.map(Math.abs),[192,207,285])+3);
+  const extent=detailed?[130,122,620]:axes.map((v,i)=>dot(v.map(Math.abs),[192,207,285])+3);
   const light=matrix(center,...axes.map((v,i)=>times(v,1/extent[i])),[0,0,0],0,1);
   const fb=gl.createFramebuffer();
   gl.bindFramebuffer(gl.FRAMEBUFFER,fb);
@@ -237,7 +285,8 @@ async function setup(canvas) {
   gl.polygonOffset(1.15,2.);
   gl.useProgram(depth.p);
   gl.uniformMatrix4fv(depth.loc.light,false,light);
-  gl.drawArrays(gl.TRIANGLES,0,count-glassCount);
+  if(drawCore)drawCore(depth,0,null);
+  else gl.drawArrays(gl.TRIANGLES,0,count-glassCount);
   gl.disable(gl.POLYGON_OFFSET_FILL);
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);
   gl.deleteFramebuffer(fb); gl.deleteProgram(depth.p);
@@ -277,7 +326,7 @@ async function setup(canvas) {
       float jump=max(abs(dx.z),abs(dy.z));
       if(jump>scale*9.||dot(normal,normal)<1e-21)return 0.;
       normal=normalize(normal);
-      float radius=min(4.6,scale*31.);
+      float radius=min(4.6,scale*${detailed?'50.':'31.'});
       float reach=radius/scale;
       if(reach<1.5)return 0.;
       float occ=0.;
@@ -348,10 +397,11 @@ async function setup(canvas) {
     gl.bindFramebuffer(gl.FRAMEBUFFER,null);
     gl.activeTexture(gl.TEXTURE0);
   }
-  return function draw(eye,target,fov) {
-    const budget=compact?1080000:2520000;
-    const ratio=Math.min(window.devicePixelRatio||1,compact?1.15:1.5,
-      Math.sqrt(budget/Math.max(1,canvas.clientWidth*canvas.clientHeight)));
+  return function draw(eye,target,fov,moving=false) {
+    // 精修版静止时在更高分辨率下求光照，缩回屏幕像素以抑制细线闪烁。
+    const budget=detailed?(moving?1550000:compact?1720000:6240000):(compact?1080000:2520000);
+    const desired=detailed?(moving?1:compact?1.65:2):Math.min(window.devicePixelRatio||1,compact?1.15:1.5);
+    const ratio=Math.min(desired,Math.sqrt(budget/Math.max(1,canvas.clientWidth*canvas.clientHeight)));
     const w=Math.max(1,Math.round(canvas.clientWidth*ratio)),h=Math.max(1,Math.round(canvas.clientHeight*ratio));
     if(canvas.width!==w) canvas.width=w;
     if(canvas.height!==h) canvas.height=h;
@@ -360,7 +410,7 @@ async function setup(canvas) {
     const y=Math.tan(fov*Math.PI/360), x=y*w/h;
     // 鸟瞰时让近裁面随距离外移，减少窗格与外墙重叠造成的闪烁。
     const margin=Math.max(0,Math.abs(eye[0])-177,Math.abs(eye[1])-223,eye[2]-446,-eye[2]-110);
-    const near=.16+Math.min(14,margin*.24),far=Math.max(1560,margin+990);
+    const near=(detailed ? .085 : .16)+Math.min(14,margin*.24),far=Math.max(1560,margin+990);
     const projection=matrix(eye,times(r,1/x),times(u,1/y),times(f,(far+near)/(far-near)),f,
                             -2*far*near/(far-near),0);
     allocate(w,h);
@@ -397,7 +447,8 @@ async function setup(canvas) {
       planes.push([0,4,8,12].map(j=>projection[j+3]+sign*projection[i+j]));
     }
     let cursor=0, begin=-1;
-    for(const a of BOUNDS){
+    if(drawCore)drawCore(city,0,planes);
+    else for(const a of BOUNDS){
       if(a[7])break;
       let visible=true;
       for(const [nx,ny,nz,d] of planes){
@@ -415,10 +466,12 @@ async function setup(canvas) {
       gl.depthMask(false);
       gl.enable(gl.BLEND);
       gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);
-      gl.drawArrays(gl.TRIANGLES,count-glassCount,glassCount);
+      if(drawCore)drawCore(panes,1,planes);
+      else gl.drawArrays(gl.TRIANGLES,count-glassCount,glassCount);
       gl.disable(gl.BLEND);
       gl.depthMask(true);
     }
+    if(drawPlume)drawPlume(projection,eye);
     if(frame){
       gl.bindFramebuffer(gl.FRAMEBUFFER,null);
       gl.disable(gl.DEPTH_TEST);

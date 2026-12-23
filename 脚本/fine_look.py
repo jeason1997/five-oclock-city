@@ -175,4 +175,4 @@ def run():
         sc.render.filepath=str(cache/f'{label}_{n:02}.png')
         print('试渲',label,sc.camera.name,flush=True)
         bpy.ops.render.render(write_still=True)
-run()
+if __name__=='__main__':run()

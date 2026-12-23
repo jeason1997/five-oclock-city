@@ -1,0 +1,480 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#182523">
+<title>五点钟 · 核心区漫游</title>
+<style>
+:root{color-scheme:dark;--paper:#fff9e9;--gold:#f2ce92;--muted:#b9cac6;--line:#ece7d52e;--edge:20px;--l:max(env(safe-area-inset-left),var(--edge));--r:max(env(safe-area-inset-right),var(--edge));--t:max(env(safe-area-inset-top),var(--edge));--b:max(env(safe-area-inset-bottom),var(--edge));--foot:52px}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;overflow:hidden;height:100%;width:100%;overscroll-behavior:none;background:#142020;color:var(--paper);font:14px/1.5 system-ui,"Microsoft YaHei",sans-serif;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+#scene,#lightbox{position:fixed;inset:0;width:100%;height:100%;outline:none;touch-action:none;cursor:grab}
+#scene:active,#lightbox:active{cursor:grabbing}
+#lightbox{overflow:hidden;background:#101716;cursor:default}
+#image{height:100%;width:100%;object-fit:contain;display:block;pointer-events:none}
+.chrome{background:rgba(19,32,32,.94);border:1px solid var(--line);border-radius:12px;box-shadow:0 3px 17px #0003}
+header,footer{position:fixed;left:var(--l);right:var(--r);display:flex;justify-content:space-between;gap:8px;pointer-events:none;align-items:center}
+header{top:var(--t)}
+footer{bottom:var(--b)}
+header>*,footer>*{pointer-events:auto}
+.row{display:flex;align-items:center;padding:5px;gap:2px;white-space:nowrap}
+a,button{color:inherit;font:inherit;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;gap:7px;cursor:pointer;border:0;white-space:nowrap;background:none;padding:0 12px;min-width:38px;height:38px;border-radius:7px;touch-action:manipulation}
+button.ico{padding:0}
+@media(hover:hover){a:hover,button:hover{background:#ffffff1c}}
+button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+button:active{background:#ffffff2d}
+button[aria-pressed=true],button[aria-expanded=true]{color:var(--gold);background:#e6c48721}
+#views button[aria-pressed=true],#compare[aria-pressed=true]{background:var(--gold);color:#182523;font-weight:600}
+button:disabled{cursor:default;opacity:.48}
+svg{height:19px;width:19px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;flex:none}
+hr{border:0;height:19px;width:1px;background:var(--line);margin:0 4px;flex:none}
+#brand{gap:9px;padding:6px 16px;height:50px;min-width:0}
+#brand svg{color:var(--gold);width:24px;height:24px}
+#brand b{font:bold 20px/1 "STKaiti","KaiTi","Songti SC",serif;letter-spacing:2px}
+#name{min-width:0;overflow:hidden;text-overflow:ellipsis}
+#number,#views b,.entry b,#fov{font:500 13px/1.5 ui-monospace,Consolas,monospace;letter-spacing:.5px}
+#number{color:var(--gold)}
+#views{position:absolute;left:50%;transform:translateX(-50%)}
+#views b{opacity:.8}
+#compare{color:var(--gold)}
+#media{font-size:12px;color:#c2dfcf;letter-spacing:.8px;padding:0 10px;display:flex;align-items:center;gap:8px}
+#media:before{content:'';width:7px;height:7px;background:currentColor;border-radius:50%}
+.still #media{color:var(--gold)}
+#fov{color:var(--muted);padding:0 10px 0 4px}
+#catalog,#help{position:fixed;overflow:auto;overscroll-behavior:contain;scrollbar-color:#697d78 transparent;scrollbar-width:thin;padding:14px 18px 18px;background:#132221fa;z-index:3}
+#catalog{bottom:calc(var(--b) + var(--foot) + 10px);left:50%;transform:translateX(-50%);width:min(680px,100% - var(--l) - var(--r));max-height:calc(100% - var(--b) - var(--t) - 74px - var(--foot))}
+#help{top:calc(var(--t) + 60px);right:var(--r);width:min(345px,100% - var(--l) - var(--r));max-height:calc(100% - var(--t) - var(--b) - 74px)}
+.heading{display:flex;align-items:center;gap:12px;min-height:40px}
+#catalog .heading{position:sticky;top:-14px;z-index:1;background:#132221;padding:7px 0}
+#catalog{scroll-padding-top:64px}
+.heading strong{font-size:16px;letter-spacing:1px}
+.heading small{color:var(--muted)}
+.heading button{margin-left:auto;font-size:24px}
+h2{font-size:12px;color:var(--gold);letter-spacing:2px;margin:15px 0 6px;padding-top:10px;border-top:1px solid var(--line)}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
+.entry{justify-content:flex-start;padding:0 8px;gap:9px;font-size:13px}
+.entry b{color:var(--muted)}
+.entry span{overflow:hidden;text-overflow:ellipsis}
+.entry svg{margin-left:auto;width:15px;color:var(--gold)}
+dl{display:grid;grid-template-columns:auto 1fr;gap:10px;margin:13px 2px 6px}
+dt{color:var(--gold)}dd{text-align:right;margin:0}
+#help a{color:var(--muted);margin-top:12px;padding:0}
+#state,#notice{position:fixed;left:50%;transform:translate(-50%,-50%);top:50%;max-width:90%;width:max-content;text-align:center;overflow-wrap:anywhere;white-space:pre-line;padding:18px 24px;pointer-events:none}
+#state b{display:block;color:var(--gold);font-size:18px;margin-bottom:5px}
+#notice{top:auto;bottom:calc(var(--b) + var(--foot) + 16px);transform:translateX(-50%);padding:9px 16px;z-index:5}
+#reveal{position:fixed;top:var(--t);right:var(--r);opacity:.65}
+#touch{display:none}
+#stick,#lift{position:fixed;bottom:calc(var(--b) + var(--foot) + 18px)}
+#stick{left:var(--l);width:96px;height:96px;background:#14222163;border:1px solid #fff8;border-radius:50%;display:grid;place-items:center;touch-action:none}
+#knob{width:39px;height:39px;border:1px solid #fffb;border-radius:50%;background:#ffffff60}
+#lift{right:var(--r);display:grid;gap:5px}
+#lift button{width:46px;height:46px;background:#142221bb;border:1px solid #fff6;touch-action:none}
+#liveTools{display:flex;align-items:center;gap:2px}
+.still #touch,.still #liveTools,body:not(.still) #photoTools{display:none}
+@media(pointer:coarse){#touch{display:block}}
+@media(max-width:990px){:root{--edge:12px}#fov,#media,.mode span{display:none}#views button{padding:0 9px}.mode{padding:0 9px}}
+@media(max-width:750px){
+ :root{--edge:10px;--foot:106px}
+ #views{bottom:56px}
+ #brand{gap:6px;padding:6px 10px;height:46px}
+ #brand b,#brand hr,header a span,#guide span{display:none}
+ header a{padding:0 7px;gap:3px;font-size:13px}
+ header a::before{content:"全城"}
+ header a svg{width:16px}
+ .row{padding:3px}
+ #fov,#media{display:flex}
+ .mode span{display:inline}
+ #catalog{max-height:calc(100% - var(--b) - var(--t) - 69px - var(--foot))}
+ .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:470px){#catalog{padding:8px 11px 13px}#media,#fov,#views #all span,.mode span{display:none}#views button{padding:0 7px;gap:5px}#views{gap:1px}.entry{padding:0 4px;gap:5px;font-size:12px}#brand svg{display:none}#name{font-size:13px}#views .ico{min-width:32px}#guide{padding:0}}
+@media(max-width:355px){#views .ico{display:none}#views #all span{display:inline}#views b{display:none}.grid{grid-template-columns:1fr}}
+@media(max-height:440px){:root{--edge:7px}#catalog,#help{top:var(--t);bottom:var(--b);max-height:none}#stick,#lift{bottom:calc(var(--b) + var(--foot) + 5px)}}
+@media(max-width:470px){#catalog .heading{top:-8px}}
+@media(min-width:370px) and (max-width:470px){.still #media{display:flex;padding:0 5px;font-size:11px}}
+@media(max-width:370px){header a svg{display:none}}
+</style>
+</head>
+<body>
+<canvas id="scene" tabindex="0" aria-label="五点钟核心区实时三维场景"></canvas>
+<div id="lightbox" hidden><img id="image" draggable="false" alt=""></div>
+<div id="state" role="status" class="chrome"><b>五点钟 · 核心区漫游</b><span id="message">正在载入三维场景…</span></div>
+<div id="hud" hidden>
+<header>
+  <div id="brand" class="row chrome"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 5v7l2.7 4.7"/></svg><b>五点钟</b><hr><span id="number"></span><span id="name"></span></div>
+  <div class="row chrome">
+    <a href="街区漫游.html" title="打开全城布局" aria-label="全城布局"><span>全城布局</span><svg viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11"/></svg></a>
+    <button class="ico" id="guide" aria-label="操作指南" title="操作指南与全城布局" aria-expanded="false" aria-controls="help"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4.4 2.7c-1.2.8-1.4 1.3-1.4 2.4m0 3v.1"/></svg></button>
+    <button class="ico" id="full" aria-label="切换全屏" title="全屏 F"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button>
+    <button class="ico" id="hide" aria-label="隐藏界面" title="隐藏界面 H"><svg viewBox="0 0 24 24"><path d="M3 3l18 18M9 5.5c6.6-2.1 12 4.4 13 6.5a19 19 0 0 1-3 3.5M6 7C4 9 3 10 2 12c2 3 7 9 15 6M10 10a3 3 0 0 0 4 4"/></svg></button>
+  </div>
+</header>
+<footer>
+ <div id="tools" class="row chrome">
+   <div id="liveTools">
+    <button id="fly" class="mode" title="自由飞行" aria-label="自由飞行" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 10 21 3l-7 18-3-8-8-3Zm8 3L21 3"/></svg><span>飞行</span></button>
+    <button id="orbit" class="mode" title="环绕目标" aria-label="环绕目标" aria-pressed="false"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="11" ry="5" transform="rotate(-28 12 12)"/><circle cx="12" cy="12" r="1.8"/><path d="m6 9 3-1-1-3"/></svg><span>环绕</span></button>
+    <output id="fov"></output>
+   </div>
+   <div id="photoTools"><button id="minus" aria-label="缩小实渲图">－</button><button id="plus" aria-label="放大实渲图">＋</button></div>
+   <hr><button id="reset" class="ico" title="复位 R" aria-label="复位"><svg viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8.4 8.4 0 1 1 .8 6"/></svg></button>
+ </div>
+ <nav class="row chrome" id="views" aria-label="机位">
+   <button id="prev" class="ico" aria-label="上一机位" title="上一机位 ←"><svg viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></svg></button>
+   <button data-view="6" id="metro"></button><button data-view="3" id="bridge"></button><hr>
+   <button id="all" aria-controls="catalog" aria-expanded="false" aria-label="全部机位" title="全部机位 C"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>全部机位</span></button>
+   <button id="next" class="ico" aria-label="下一机位" title="下一机位 →"><svg viewBox="0 0 24 24"><path d="m10 6 6 6-6 6"/></svg></button>
+ </nav>
+ <div class="row chrome"><span id="media">实时三维</span><button id="compare" aria-pressed="false" title="对照原机位实渲 V"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m3 16 5-5 5 5 3-3 5 5"/><circle cx="15" cy="9" r="1.4"/></svg><span id="switch">看实渲</span></button></div>
+</footer>
+<div id="touch">
+ <div id="stick" aria-label="方向摇杆"><i id="knob"></i></div>
+ <div id="lift"><button id="up" aria-label="上升"><svg viewBox="0 0 24 24"><path d="m5 15 7-7 7 7"/></svg></button><button id="down" aria-label="下降"><svg viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></svg></button></div>
+</div>
+<section id="catalog" class="chrome" hidden aria-label="全部机位">
+ <div class="heading"><strong>全部机位</strong><small id="count"></small><button class="ico" id="closeList" aria-label="收起机位">×</button></div>
+</section>
+<section id="help" class="chrome" hidden>
+ <div class="heading"><strong>操作指南</strong><button class="ico" id="close" aria-label="收起指南">×</button></div>
+ <dl><dt>拖动 / 单指</dt><dd>转向或环绕</dd><dt>滚轮 / 双指</dt><dd>调整视角或缩放实渲</dd>
+ <dt>W S / A D</dt><dd>前后移动 / 左右平移</dd><dt>Q E / Shift</dt><dd>升降 / 按住加速</dd>
+ <dt>触屏</dt><dd>左摇杆移动，右侧升降</dd><dt>6 / 3</dt><dd>穿楼地铁 / 佛前桥</dd>
+ <dt>← → / C</dt><dd>切换机位 / 机位列表</dd><dt>V</dt><dd>实渲与实时三维切换</dd>
+ <dt>R / F</dt><dd>复位 / 全屏</dd><dt>H / 双击画面</dt><dd>隐藏或显示界面</dd>
+ <dt>Esc</dt><dd>收起面板或返回实时</dd></dl>
+ <a href="街区漫游.html">前往全城布局 ↗</a>
+</section>
+</div>
+<button id="reveal" class="chrome" aria-label="显示界面" hidden>显示</button>
+<div id="notice" role="status" class="chrome" hidden></div>
+<script>
+window.addEventListener('error',e=>{
+  document.getElementById('message').textContent='加载失败，请刷新重试。\n'+(e.message||'');
+  document.getElementById('state').hidden=false;
+});
+</script>
+<script>
+/*DATA*/
+/*ENGINE*/
+</script>
+<script>
+(()=>{
+  'use strict';
+  const $=id=>document.getElementById(id);
+  const canvas=$('scene'), hud=$('hud'), nav=$('views');
+  let paint,eye,focus,yaw,pitch,distance,fov,view=0,orbit=false,raf=0,previous=0,failed=false;
+  let padX=0,padY=0,stickId=null,toastHandle;
+  const drag=new Map(), pressed=new Set(), held=new Set();
+  const limit=(v,a,b)=>Math.min(b,Math.max(a,v));
+
+  const photo=$('lightbox'),img=$('image'),catalog=$('catalog');
+  const stills=typeof STILLS==='undefined'?{}:STILLS;
+  const number=n=>String(n).padStart(2,'0');
+  const byId=id=>VIEWS.findIndex(p=>p.id===Number(id));
+  const order=[];
+  let still=false,mag=1,tx=0,ty=0;
+  const sections=[
+    ['主景与街区',[6,3,56,57,58,59,29]],
+    ['佛前桥与石刻',[48,36,21,34,22,31,45]],
+    ['影院与天桥',[24,27,49,130,131]],
+    ['列车与轨道',[23,81,91,46,35,38]],
+    ['街巷与店堂',[25,26,28,30,33,43,44,51]],
+    ['楼房与窗景',[32,37,41,42,47]],
+    ['高架与架空线',[39,40,50,52,53,54,55]],
+    ['其他机位',VIEWS.map(v=>v.id)]
+  ];
+  function makeList(){
+    for(const [title,ids] of sections){
+      const grid=document.createElement('div');grid.className='grid';
+      for(const id of ids){
+        const i=byId(id);
+        if(i<0||order.includes(i))continue;
+        order.push(i);
+        const b=document.createElement('button');
+        b.className='entry';b.dataset.view=id;
+        grid.append(b);
+      }
+      if(grid.childElementCount){
+        const h=document.createElement('h2');h.textContent=title;
+        catalog.append(h,grid);
+      }
+    }
+    $('count').textContent=order.length+' 处 · 图标表示可看实渲';
+    for(const b of document.querySelectorAll('[data-view]')){
+      const i=byId(b.dataset.view),v=VIEWS[i];
+      if(i<0){b.hidden=true;continue}
+      const n=document.createElement('b'),s=document.createElement('span');
+      n.textContent=number(v.id);s.textContent=v.name;
+      b.append(n,s);b.title=n.textContent+' · '+v.name;
+      if(b.classList.contains('entry')&&stills[v.id])b.append($('compare').querySelector('svg').cloneNode(true));
+      b.onclick=()=>select(i);
+    }
+  }
+  function list(open){
+    catalog.hidden=!open;$('all').setAttribute('aria-expanded',String(open));
+    if(open){
+      release();help(false);
+      catalog.querySelector('[aria-pressed="true"]')?.scrollIntoView({block:'nearest'});
+    }
+  }
+  function error(e){
+    failed=true;
+    $('state').hidden=false;
+    $('message').textContent='无法显示街区，请使用支持硬件加速的浏览器重新打开。\n'+(e?.message||String(e));
+    console.error(e);
+  }
+  function toast(label){
+    const box=$('notice');box.textContent=label;box.hidden=false;
+    clearTimeout(toastHandle);toastHandle=setTimeout(()=>box.hidden=true,2200);
+  }
+  function help(open){
+    if(open){list(false);release()}
+    $('help').hidden=!open;
+    $('guide').setAttribute('aria-expanded',String(open));
+  }
+  function toggleUI(){
+    help(false);list(false);release();hud.hidden=!hud.hidden;
+    $('reveal').hidden=!hud.hidden||!matchMedia('(pointer:coarse)').matches;
+    if(hud.hidden && $('reveal').hidden)toast('按 H 或双击画面恢复界面');
+    else $('notice').hidden=true;
+  }
+  async function full(){
+    try{
+      if(document.fullscreenElement||document.webkitFullscreenElement)
+        await (document.exitFullscreen||document.webkitExitFullscreen).call(document);
+      else{
+        const el=document.documentElement;
+        await (el.requestFullscreen||el.webkitRequestFullscreen).call(el);
+      }
+    }catch{toast('浏览器未允许全屏，可按 H 隐藏界面')}
+  }
+  function aim(){
+    const [x,y,z]=focus.map((v,i)=>v-eye[i]);
+    distance=Math.hypot(x,y,z);
+    yaw=Math.atan2(x,y);pitch=Math.atan2(z,Math.hypot(x,y));
+  }
+  function forward(){
+    const c=Math.cos(pitch);
+    return [Math.sin(yaw)*c, Math.cos(yaw)*c, Math.sin(pitch)];
+  }
+  // 以所选机位的注视点为轴。切换时只校正朝向，不跳到上一处位置。
+  function mode(value){
+    if(orbit===value)return;
+    orbit=value;
+    if(orbit){
+      focus=[...VIEWS[view].target];aim();
+      if(distance<.5){eye=[...VIEWS[view].eye];aim()}
+    }
+    $('fly').setAttribute('aria-pressed',String(!orbit));
+    $('orbit').setAttribute('aria-pressed',String(orbit));
+    request();
+  }
+  function presentation(value){
+    const v=VIEWS[view],src=stills[v.id];
+    if(value&&!src){toast('该机位仅有实时三维，请在机位列表选择带图片图标的机位');return}
+    release();list(false);help(false);
+    still=value;photo.hidden=!still;
+    document.body.classList.toggle('still',still);
+    $('compare').setAttribute('aria-pressed',String(still));
+    $('compare').disabled=!src;
+    $('compare').title=src?'切换实渲与实时三维 V':'该机位仅有实时三维';
+    $('media').textContent=still?'Cycles 实渲':'实时三维';
+    $('switch').textContent=still?'返回实时':src?'看实渲':'仅实时';
+    if(still){
+      if(raf){cancelAnimationFrame(raf);raf=0}
+      img.alt=v.name+' · 原机位 Cycles 实渲图';
+      img.src=src;photoReset();
+    }else request();
+  }
+  // 实渲使用独立的图片层。图片缩放和平移完全独立于三维相机。
+  function photoFit(){
+    const w=photo.clientWidth,h=photo.clientHeight;
+    const ratio=img.naturalWidth/(img.naturalHeight||1)||1.5;
+    const x=Math.max(0,(Math.min(w,h*ratio)*mag-w)/2);
+    const y=Math.max(0,(Math.min(h,w/ratio)*mag-h)/2);
+    tx=limit(tx,-x,x);ty=limit(ty,-y,y);
+    img.style.transform='translate('+tx+'px,'+ty+'px) scale('+mag+')';
+    photo.style.cursor=mag>1?'grab':'default';
+  }
+  function photoReset(){mag=1;tx=ty=0;photoFit()}
+  function enlarge(factor,x=innerWidth/2,y=innerHeight/2){
+    const m=limit(mag*factor,1,6),s=m/mag;
+    tx=tx*s+(x-innerWidth/2)*(1-s);ty=ty*s+(y-innerHeight/2)*(1-s);
+    mag=m;photoFit();
+  }
+  function select(i){
+    const v=VIEWS[i];if(!v)return;
+    view=i;eye=[...v.eye];focus=[...v.target];fov=v.fov;
+    // 竖屏时放宽垂直视角，保留主体。横屏完全沿用导出的视场角。
+    if(canvas.clientWidth<canvas.clientHeight){
+      fov=Math.min(104,360/Math.PI*Math.atan(Math.tan(fov*Math.PI/360)*Math.min(1.85,canvas.clientHeight/canvas.clientWidth)));
+    }
+    aim();
+    $('number').textContent=number(v.id);$('name').textContent=v.name;
+    document.title=number(v.id)+' '+v.name+' · 五点钟';
+    for(const b of document.querySelectorAll('[data-view]'))b.setAttribute('aria-pressed',String(+b.dataset.view===v.id));
+    try{
+      const url=new URL(location.href);url.searchParams.set('view',number(v.id));
+      history.replaceState(null,'',url.href);
+    }catch{/* 部分本地文件浏览器禁止改写地址，切换依然有效。 */}
+    const available=!!stills[v.id];
+    if(still&&!available)toast('此处仅有实时三维');
+    presentation(still&&available);
+  }
+  function cycle(step){
+    const options=still?order.filter(i=>stills[VIEWS[i].id]):order;
+    select(options[(options.indexOf(view)+options.length+step)%options.length]);
+  }
+  function rotate(dx,dy){
+    const s=2*Math.tan(fov*Math.PI/360)/Math.max(1,canvas.clientHeight);
+    // 环绕时固定注视点，让近处的景物跟随拖动；飞行时固定相机位置。
+    yaw+=dx*s;
+    pitch=limit(pitch-dy*s,-1.563,1.563);
+    request();
+  }
+  function zoom(factor){fov=limit(fov*factor,12,105);request()}
+  function request(){
+    if(paint&&!raf&&!failed&&!still&&!document.hidden)raf=requestAnimationFrame(frame);
+  }
+  function frame(now){
+    raf=0;
+    const dt=previous?limit((now-previous)/1000,0,.055):1/60;
+    const key=k=>Number(pressed.has(k)||held.has(k));
+    const dx=key('KeyD')-key('KeyA')+padX,dy=key('KeyW')-key('KeyS')+padY,dz=key('KeyE')-key('KeyQ');
+    const moving=dx||dy||dz;
+    previous=moving?now:0;
+    if(moving){
+      const fast=key('ShiftLeft')||key('ShiftRight')||Math.hypot(padX,padY)>.94;
+      const speed=limit(distance*.35,.44,9);
+      const step=dt*speed*(fast?3:1)/Math.max(1,Math.hypot(dx,dy,dz));
+      if(orbit){
+        distance=limit(distance-step*dy,.18,1650);
+        yaw-=dx*dt*(fast?1.5:.68);pitch=limit(pitch-dz*dt*(fast?1.45:.65),-1.563,1.563);
+      }else{
+        const dir=forward(),side=[Math.cos(yaw),-Math.sin(yaw),0];
+        eye=eye.map((v,i)=>v+step*(dir[i]*dy+side[i]*dx+(i===2?dz:0)));
+      }
+    }
+    const dir=forward();
+    if(orbit)eye=focus.map((v,i)=>v-distance*dir[i]);
+    else focus=eye.map((v,i)=>v+distance*dir[i]);
+    try{
+      paint(eye,focus,fov,!!(moving||drag.size));
+      $('fov').textContent=Math.round(fov)+'°';
+      $('state').hidden=true;
+    }catch(e){error(e);return}
+    if(moving)request();
+  }
+  function release(){
+    pressed.clear();held.clear();drag.clear();previous=0;padX=padY=0;stickId=null;
+    $('knob').style.transform='';
+  }
+  function gap(){
+    const [a,b]=Array.from(drag.values());
+    return Math.max(2,Math.hypot(a.x-b.x,a.y-b.y));
+  }
+  function pointer(el){
+    el.ondblclick=toggleUI;
+    el.oncontextmenu=e=>e.preventDefault();
+    el.addEventListener('wheel',e=>{
+      e.preventDefault();
+      const factor=Math.exp(limit(e.deltaY*(e.deltaMode?15:1)*.0012,-.34,.34));
+      if(still)enlarge(1/factor,e.clientX,e.clientY);else zoom(factor);
+    },{passive:false});
+    el.onpointerdown=e=>{
+      list(false);help(false);canvas.focus({preventScroll:true});
+      el.setPointerCapture(e.pointerId);
+      drag.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    };
+    el.onpointermove=e=>{
+      const prev=drag.get(e.pointerId);
+      if(!prev)return;
+      const oldGap=drag.size>1?gap():0;
+      drag.set(e.pointerId,{x:e.clientX,y:e.clientY});
+      const dx=e.clientX-prev.x,dy=e.clientY-prev.y;
+      if(oldGap){
+        if(still)enlarge(gap()/oldGap,e.clientX,e.clientY);
+        else zoom(oldGap/gap());
+      }else if(still){tx+=dx;ty+=dy;photoFit()}
+      else rotate(dx,dy);
+    };
+    el.onlostpointercapture=el.onpointercancel=el.onpointerup=e=>{
+      if(drag.delete(e.pointerId)&&!drag.size)request();
+    };
+  }
+  function controls(){
+    makeList();pointer(canvas);pointer(photo);
+    $('fly').onclick=()=>mode(false);$('orbit').onclick=()=>mode(true);
+    $('reset').onclick=()=>still?photoReset():select(view);
+    $('full').onclick=full;
+    $('all').onclick=()=>list(catalog.hidden);$('closeList').onclick=()=>list(false);
+    $('guide').onclick=()=>help($('help').hidden);$('close').onclick=()=>help(false);
+    $('hide').onclick=$('reveal').onclick=toggleUI;
+    $('compare').onclick=()=>presentation(!still);
+    $('prev').onclick=()=>cycle(-1);$('next').onclick=()=>cycle(1);
+    $('minus').onclick=()=>enlarge(2/3);$('plus').onclick=()=>enlarge(1.5);
+    img.onload=photoFit;
+    img.onerror=()=>{presentation(false);toast('该机位的实渲图无法读取')};
+    const stick=$('stick');
+    function pad(e){
+      if(e.pointerId!==stickId)return;
+      const r=stick.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=r.top+r.height/2-e.clientY;
+      const scale=Math.max(34,Math.hypot(x,y));
+      padX=x/scale;padY=y/scale;
+      $('knob').style.transform='translate('+padX*27+'px,'+(-padY*27)+'px)';
+      request();
+    }
+    stick.onpointerdown=e=>{stickId=e.pointerId;stick.setPointerCapture(stickId);pad(e)};
+    stick.onpointermove=pad;
+    stick.onlostpointercapture=stick.onpointercancel=stick.onpointerup=e=>{
+      if(e.pointerId===stickId){padX=padY=0;stickId=null;$('knob').style.transform=''}
+    };
+    for(const [id,k] of [['up','KeyE'],['down','KeyQ']]){
+      const b=$(id);
+      b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);held.add(k);request()};
+      b.onlostpointercapture=b.onpointerup=b.onpointercancel=()=>held.delete(k);
+    }
+    window.addEventListener('keydown',e=>{
+      if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return;
+      const k=e.code;
+      if(/^(Key[WASDQE]|ShiftLeft|ShiftRight)$/.test(k)){
+        if(!still&&!e.repeat){pressed.add(k);request()}return;
+      }
+      if(e.repeat)return;
+
+      if(/^(Digit|Numpad)[36]$/.test(k))select(byId(k.slice(-1)));
+      if(k==='KeyB')select(byId(3));
+      if(k==='KeyV')presentation(!still);
+      if(k==='KeyR')$('reset').click();
+      if(k==='KeyF')full();
+      if(k==='KeyH')toggleUI();
+      if(k==='KeyC'){if(hud.hidden)toggleUI();list(catalog.hidden)}
+      if(k==='ArrowRight'||k==='ArrowLeft'){
+        e.preventDefault();cycle(k==='ArrowRight'?1:-1);
+      }
+      if(k==='Escape'){
+        if(!catalog.hidden||!$('help').hidden){help(false);list(false)}
+        else if(hud.hidden)toggleUI();
+        else if(still)presentation(false);
+      }
+    });
+    window.addEventListener('keyup',e=>pressed.delete(e.code));
+    window.addEventListener('blur',()=>{release();request()});
+    window.addEventListener('resize',()=>still?photoFit():request());
+    document.addEventListener('fullscreenchange',request);
+    document.addEventListener('visibilitychange',()=>{release();if(!document.hidden)request()});
+    canvas.addEventListener('webglcontextlost',()=>error(new Error('图形上下文已中断，请刷新页面。')));
+  }
+  async function start(){
+    paint=await setup(canvas);
+    if(typeof paint!=='function')throw new Error('渲染初始化未完成');
+    const chosen=byId(new URLSearchParams(location.search).get('view')||6);
+    hud.hidden=false;controls();select(chosen>=0?chosen:Math.max(0,byId(6)));
+  }
+  start().catch(error);
+})();
+</script>
+</body>
+</html>
