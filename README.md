@@ -16,6 +16,14 @@
 | --- | --- |
 | ![放学路](docs/crossing.jpg) | ![穿楼地铁](docs/cinema.jpg) |
 
+## 美术基准 · 灰青午后
+
+[美术存档 art-v1](docs/art-v1/README.md) 记录了第 06 机位「穿楼地铁」的确认稿、参考图、原始提示词和[跨机位模板](docs/art-v1/跨机位提示词.md)。下图是依据第四版布局制作的 AI 概念图。布局定稿后，再按各机位制作效果图、细化模型并用 Blender 渲染。
+
+![穿楼地铁 · 灰青午后细节版](docs/art-v1/第四版粗模_精修预想/穿楼地铁_灰青午后_细节版.png)
+
+在完整的 Git 仓库中安装好 Blender、Python、Chrome 和 Python Playwright 后，运行 `python -B 脚本/导出美术基准.py`，打开 `预览/美术基准01/美术基准.html`。命令在独立目录里重建第四版底图和机位快照，不会覆盖当前模型。
+
 ## 一键重建
 
 请先在 Windows 安装 Python 和 Blender，确保系统有黑体或微软雅黑供招牌使用。已用 Python 3.14 和 Blender 5.2.5 验证。在项目根目录运行以下命令。

@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>五点钟 · 穿楼地铁</title>
+<style>
+*{box-sizing:border-box}body{display:grid;place-items:center;min-height:100svh;margin:0;color:#eee9de;background:#161c1d;font:14px "Microsoft YaHei",sans-serif}
+main{width:min(96vw,130svh,1536px)}header,footer{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 0}header span,footer{color:#bdc8c6;font-size:13px}b{font-size:17px}figure{position:relative;margin:0;aspect-ratio:3/2;--x:50%;isolation:isolate}img,input{position:absolute;width:100%;height:100%;display:block;margin:0;user-select:none}img+img{clip-path:inset(0 0 0 var(--x))}input{opacity:0;cursor:ew-resize;touch-action:pan-y}i{position:absolute;left:var(--x);top:0;height:100%;width:2px;transform:translateX(-50%);background:#fff;box-shadow:0 0 5px #0007;pointer-events:none}i:before{content:"‹  ›";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);border:1px solid #fff;background:#172324da;border-radius:50%;width:39px;text-align:center;color:white;font:22px/39px sans-serif;white-space:pre}figure:focus-within{outline:1px solid #ecbb8b}a{color:#eee9de;text-decoration:none;border-bottom:1px solid #99a9a3;padding:4px}button{background:#2d3b3b;border:1px solid #495552;color:#eee9de;padding:7px 13px;cursor:pointer;border-radius:5px}
+</style>
+<main><header><b>五点钟　/　穿楼地铁</b><span>06　同机位 · 拖动分界线对比</span></header>
+<figure><img src="穿楼地铁_灰青午后.png" alt="灰青午后原版"><img src="穿楼地铁_灰青午后_细节版.png" alt="灰青午后细节版"><i></i><input aria-label="原版显示比例" type="range" min="0" max="100" value="50" step=".1" oninput="this.parentElement.style.setProperty('--x',this.value+'%')"></figure>
+<footer><a href="穿楼地铁_灰青午后.png">左 · 灰青版 ↗</a><button onclick="setSplit(100)">原版</button><button onclick="setSplit(50)">对比</button><button onclick="setSplit(0)">细节</button><a href="穿楼地铁_灰青午后_细节版.png">右 · 细节版 ↗</a></footer></main>
+<script>function setSplit(val){const range=document.querySelector('input');range.value=val;range.oninput()}</script></html>
