@@ -1,0 +1,349 @@
+"""北岭的星海大厦和市天文馆。统一基准面为原有屋顶，主楼顶标高 428 米。"""
+from math import sin, cos, pi, tau
+from random import Random
+
+
+def build(g):
+    wall = '#C5AE93'
+    stone = '#DCCBA8'
+    shade = '#958575'
+    chalk = '#F2DEBA'
+    glaze = '#417876'
+    dark = '#283C43'
+    ochre = '#BA823E'
+    gild = '#F4BC62'
+    oxide = '#973C2C'
+    iron = '#484249'
+    warm = '#F7BB6A*1.26'
+    lit = '#99DBD2*1.5'
+    glass = ['#465657', '#364347', '#42515A', '#354149', '#59615F']
+    rng = Random(7302)
+
+    def part(name):
+        g.group('31 北岭 · 星海大厦与天文馆', name)
+
+    def box(x, y, z, w, d, h, c):
+        g.box((x, y, z+h/2), (w, d, h), c)
+
+    def cyl(x, y, z, r, h, c, n=24):
+        g.cyl((x, y, z+h/2), r, h, c, n)
+
+    def disk(x, y, z, r, h, c, n=48):
+        g.beam((x, y, z), (x, y-h, z), r, c, n)
+
+    def sign(label, x, y, z, w, h, c=oxide, fg=chalk, vert=False):
+        box(x,y,z,w,.63,h,c)
+        for v in [z+.12,z+h-.19]:
+            box(x,y-.35,v,w,.1,.08,fg)
+        size = min(.82*w,.9*h/len(label)) if vert else min(.83*h,.90*w/len(label))
+        g.text(label,(x,y-.37,z+h/2),size,fg,vert)
+
+    def frustum(x,y,z,r,z2,r2,col,n=12,skip=0):
+        # 折面截锥，也作为圆顶下方的悬挑牛腿。
+        def ring(radius,h):
+            return [(x+radius*cos((i+.5)*tau/n),y+radius*sin((i+.5)*tau/n),h) for i in range(n)]
+        a,b=ring(r,z),ring(r2,z2)
+        for i in range(n):
+            if skip and i%skip==0:
+                c=stone
+            else:
+                c=col
+            g.poly([a[i-1],a[i],b[i],b[i-1]],c)
+        g.poly(b,col)
+        g.poly(a[::-1],col)
+
+    def roof(x,y,z,w,d,h,c):
+        g.extrude([(x-w/2,y-d/2,z),(x-w/2,y,z+h),(x-w/2,y+d/2,z)],(w,0,0),c)
+        box(x,y,z-.42,w+.4,d+.42,.48,stone)
+        box(x,y,z+h-.1,w+.12,.48,.42,shade)
+
+    def house(x,y,z,w,d,levels,c,style=0,pitch=3.55):
+        # 梁柱节奏延续至侧墙和背街。远处保留成片钢窗，不为每扇窗生成六面体。
+        h=pitch*levels
+        box(x,y,z,w,d,h,c)
+        for side in range(4):
+            u,v=[(1,0),(0,1),(-1,0),(0,-1)][side]
+            width,dep=(d,w) if side%2 else (w,d)
+            def a(s,b,ext=.055):
+                return x+u*s+v*(dep/2+ext), y+v*s-u*(dep/2+ext), z+b
+            def pane(p,q,b,t,colour,ext=.055):
+                g.poly([a(p,b,ext),a(q,b,ext),a(q,t,ext),a(p,t,ext)],colour)
+            bays=max(2,round((width-1.6)/(4.1 if style!=2 else 3.22)))
+            dx=(width-1.6)/bays
+            for k in range(levels):
+                b=k*pitch
+                if style==1 or (side==2 and style!=3):
+                    pane(-width*.5+.65,width*.5-.65,b+.77,b+pitch-.57,rng.choice(glass))
+                    for j in range(1,bays):
+                        s=(j-bays*.5)*dx
+                        pane(s-.13,s+.13,b+.73,b+pitch-.53,shade,.1)
+                    if k%3==1:
+                        s=rng.randrange(bays)*dx-width/2+.95
+                        pane(s,s+.64*dx,b+.94,b+pitch-.91,lit if k%4 else warm,.14)
+                else:
+                    for j in range(bays):
+                        s=(j+.5-bays*.5)*dx
+                        r=dx*(.36 if style!=2 else .30)
+                        col=rng.choice(glass) if rng.random()>.028 else warm
+                        pane(s-r,s+r,b+.78,b+pitch-.65,col)
+                        if side==0:
+                            pane(s-.05,s+.05,b+.78,b+pitch-.65,shade,.13)
+                            pane(s-r,s+r,b+pitch-1.23,b+pitch-1.13,shade,.14)
+            if style==2 or style==3:
+                for j in range(0,bays+1,1 if style==3 else 2):
+                    xx,yy,zz=a((j-bays*.5)*dx,.06,.23)
+                    box(xx,yy,zz,.43 if u else .64,.64 if u else .43,h,stone)
+        for k in range(4 if style==2 else 5,levels,5):
+            box(x,y,z+k*pitch-.38,w+.54,d+.55,.4,shade if style==1 else stone)
+        box(x,y,z+h-.67,w+.62,d+.62,.4,shade)
+        box(x,y,z+h-.28,w+1.04,d+1.04,.28,stone)
+        return z+h
+
+    def star(x,y,z,r):
+        # 红星的十个切面独立受光，正反均可见，边沿为金色包边。
+        def points(k,depth):
+            return [(x+k*(.445 if i%2 else 1)*sin(i*pi/5),y+depth,z+k*(.445 if i%2 else 1)*cos(i*pi/5)) for i in range(10)]
+        front=points(r,-.064*r)
+        back=points(r,.064*r)
+        for i in range(10):
+            g.poly([front[i-1],front[i],back[i],back[i-1]],ochre)
+        for s in [-1,1]:
+            frame=points(r,s*.064*r)
+            edge=points(.893*r,s*.084*r)
+            for i in range(10):
+                g.poly([frame[i-1],frame[i],edge[i],edge[i-1]][::-s],gild)
+                g.poly([edge[i-1],edge[i],(x,y+s*.29*r,z)][::-s],['#B52A22*0.26','#ED4A26*0.35'][i%2])
+
+    def gallery(x,y,z,w,h,n):
+        # 一排带退口的拱窗，外层浅色石材拱圈，内层旧钢框。
+        p=w/n
+        for i in range(n):
+            u=x+(i+.5-n/2)*p
+            r=p*.43
+            shoulder=z+h-r-.18
+            a=[(u+r*cos(k*pi/14),y,shoulder+r*sin(k*pi/14)) for k in range(15)]
+            g.poly([(u-r,y,z),(u+r,y,z)]+a,rng.choice(glass))
+            for k in range(14):
+                t=k*pi/14
+                def f(theta):
+                    return (u+(r+.3)*cos(theta),y-.34,shoulder+(r+.3)*sin(theta))
+                g.poly([a[k],f(t),f(t+pi/14),a[k+1]],stone)
+            box(u,y-.17,shoulder,2*r,.23,.32,ochre)
+            for j in [-1,0,1]:
+                box(u+j*r*.55,y-.15,z,.17,.31,h-.58-abs(j)*r*.24,shade)
+            for s in [-1,1]:
+                cyl(u+s*.477*p,y,z,.25,shoulder-z,stone,8)
+            box(u,y-.35,z,2*r,.6,.33,gild)
+
+    # 星海大厦与展馆共用三层退台，西侧退进一条放映巷，东侧向空中广场敞开。
+    part('展览街 · 台基和北坡')
+    box(-52,124,126,164,49,2,shade)
+    box(-51,124,128,166,50,1.2,stone)
+    box(-48,126,129.2,89,37,13.6,wall)
+    gallery(-48,107.4,130.4,84,10.6,12)
+    box(-48,125,142.75,91,40,1.25,stone)
+    for i in range(12):
+        box(-48,101.3+i*.51,129.2,32,.57,.22*(i+1),chalk)
+    for x in [-70,-26]:
+        box(x,104,129.2,7,6.5,4,shade)
+        cyl(x,104,133.2,2.5,3.6,ochre,12)
+        g.sphere((x,104,137.8),2.42,warm,16,8)
+    sign('北 岭 展 览 馆',-48,106.7,139.4,36,4.31)
+    part('展览街 · 旧戏台与曲艺社')
+    z=house(-115,129,129.2,27,25,14,'#A96C54',2)
+    roof(-115,129,z,28.6,27,5.5,glaze)
+    sign('曲艺社',-124,115.65,154,5.82,17,glaze,stone,True)
+    box(-124,116.23,154.6,4.6,.79,15.8,shade)
+    z=house(-113,109,129.2,33,11,5,'#D2BA93',1)
+    gallery(-113,103.2,z-9,30,8,5)
+    box(-113,109,z,35,13,.73,glaze)
+    sign('大 众 剧 场',-113,102.36,z-14.6,24,4.38)
+    box(-88,140,129.2,26,16,16,wall)
+    part('档案库 · 装订车间与印刷楼')
+    z=house(7,131,129.2,25,28,17,'#95A398',1,3.35)
+    sign('印刷厂',12,116.46,160,5.2,18,oxide,stone,True)
+    for j in range(3):
+        roof(6,121.8+9*j,z,25.8,8.8,3.74,glaze)
+    for j in range(5):
+        x=-.38+j*5.8
+        box(x,110,129.2,5.7,8,5.7,wall)
+        box(x,105.94,129.7,5.04,.21,3.43,glass[j])
+        box(x,105.12,133.1,5.75,2.55,.43,[glaze,oxide][j%2])
+    sign('文具   图书   洗印   照相',11,105.66,133.62,28.3,1.81,glaze)
+    # 两翼不对称，北侧的档案楼直接托住跨院的整座放映厅。
+    part('西翼 · 职工公寓及电影院')
+    z=house(-86,128,144,26,31,20,'#BF9380',0)
+    for j in range(3):
+        box(-86,128,z+3*j,25-4*j,27-2*j,3,shade if j==1 else wall)
+    house(-86,127,z+9,16,19,7,stone,3)
+    for k in range(19):
+        for u in [-94,-78]:
+            box(u,111.7,147.45+k*3.55,5.65,1.93,.91,stone)
+            box(u,111.8,148.36+k*3.55,5.56,1.74,2.3,glass[(k+1)%5])
+    box(-94,135,171.9,24,12,1.3,shade)
+    gallery(-96,128.91,174,15,7.4,3)
+    box(-96,133,173.2,15,8,9,wall)
+    part('东翼 · 阅览室与图书塔')
+    house(-16,127,144,23,32,15,'#AC9380',2,4)
+    house(-15,127,204,16,22,7,wall,3)
+    for i in range(8):
+        x=-23+i*2.52
+        g.extrude([(x,111,157),(x,106,162),(x,102.3,185),(x,111,191)],(.78,0,0),stone)
+    g.extrude([(-22.9,110,159),(-22.9,106.4,162),(-22.9,102.9,185),(-22.9,111,190)],(18.1,0,0),dark)
+    for j in range(5):
+        box(-13.8,106.5-j*.70,162.7+j*4.55,18.6,.88,.48,ochre)
+    sign('图书馆',-13.8,110.3,191,17,5.2,glaze)
+    box(-13.8,110.84,191.5,15.6,.64,4.5,shade)
+    part('星海大厦 · 中央报告厅')
+    house(-48,128,144,48,34,18,wall,3,4.5)
+    box(-48,109,144,39,9,48,oxide)
+    gallery(-48,104.3,148.5,35,38,5)
+    for i in range(6):
+        x=-66+7.2*i
+        for r,z,h,c in [(1.69,144,2,stone),(1.42,146,2.2,ochre),(1.19,148.2,36.8,stone),
+                        (1.51,185,1.78,gild),(1.8,186.78,2.23,stone)]:
+            cyl(x,102.7,z,r,h,c,12)
+    box(-48,107,189,42,13,4.6,shade)
+    box(-48,107,193.6,43,14,1.3,stone)
+    g.extrude([(-70,100.4,194.9),(-26,100.4,194.9),(-48,100.4,205)],(0,12,0),stone)
+    g.extrude([(-67,100.26,195.67),(-29,100.26,195.67),(-48,100.26,204)],(0,.16,0),oxide)
+    star(-48,100.2,199.4,3.82)
+    sign('星 海 大 厦',-48,100,189.13,33,4.02,oxide,gild)
+    # 第二层地平面。四排撑肋组成开放架空街，厅体与周边小楼在高处交错。
+    part('天街 · 托拱与廊市')
+    box(-48,128,224.9,66,38,1.83,shade)
+    for x,foot,y0 in [(-77,-83,113.7),(-68,-69.4,114),(-28,-27,114),(-19,-13,118)]:
+        for y in [111,141]:
+            g.beam((foot,y0 if y==111 else 136.2,204),(x,y,225.5),1.62,stone,6)
+    box(-48,126,226.7,71,44,1.3,stone)
+    for i in range(10):
+        x=-76+i*6.37
+        box(x,107,228,5.96,4.8,4.7,[oxide,glaze,shade][i%3])
+        box(x,104.58,228,5.35,.13,3.55,dark)
+        box(x,104.47,231.02,5.2,.25,.2,warm)
+        box(x,103.6,231.6,6.29,2.68,.38,stone)
+    sign('新华书店',-71.5,104,231.78,14,2.41,glaze)
+    sign('东风照相馆',-23,104,231.78,15.2,2.41)
+    part('星海大厦 · 退台式办公塔')
+    house(-48,129,228,45,35,13,wall,3,4.22)
+    for s in [-1,1]:
+        x=-48+s*25.6
+        house(x,126,228,10.4,28,8,stone,2,4.02)
+        box(x,126,260,11.78,29,1.1,ochre)
+        roof(x,126,261.1,11.46,28.88,4.3,glaze)
+        for j in range(4):
+            box(-48+s*(17.9-j*.42),109+j*.08,234,3.65-j*.29,3.18,48.6+j*2.34,stone if j%2 else shade)
+    box(-48,129,282.8,46.23,37.6,1.8,stone)
+    house(-48,129,284.6,37,32,8,'#BE9979',2,4.1)
+    for s in [-1,1]:
+        x=-48+s*19
+        box(x,123,283.07,4.71,25,25.86,stone)
+        for j in range(4):
+            box(x,123,308.93+1.41*j,5.7-j,26-4*j,1.41,shade if j==1 else wall)
+        frustum(x,113,313,2.47,322,.46,glaze,8)
+        g.sphere((x,113,322.5),.79,gild,8,6)
+    for i in range(4):
+        box(-48,129,317.3+1.4*i,40.3-i*2.7,35-i,1.4,[stone,ochre,shade,stone][i])
+    part('星海大厦 · 五点整')
+    box(-48,129,322.9,30,29,32,oxide)
+    for s in [-1,1]:
+        box(-48+s*13.8,129,322.9,2.88,31,32,stone)
+        for j in range(6):
+            box(-48+s*15.4,118+4*j,325.1,1,2.86,26,dark)
+            box(-48+s*15.9,118+4*j,325.1,.27,.25,26,gild)
+    for y,z,r,h,col in [(114.52,338.5,12.97,1.13,shade),(113.43,338.5,12.38,.58,gild),
+                        (112.86,338.5,11.64,.18,stone),(112.69,338.5,10.64,.14,glaze)]:
+        disk(-48,y,z,r,h,col)
+    for j in range(12):
+        a=j*tau/12
+        g.beam((-48+8.8*cos(a),112.44,338.5+8.8*sin(a)),(-48+10.05*cos(a),112.44,338.5+10.05*sin(a)),.34,gild,6)
+    for u,v in [(0,7.95),(3,-5.18)]:
+        g.beam((-48,112.08,338.5),(-48+u,112.08,338.5+v),.49,chalk,6)
+    disk(-48,112.12,338.5,1.08,.8,ochre)
+    part('星海大厦 · 琉璃顶与红星')
+    box(-48,129,354.9,33,32,1.54,shade)
+    box(-48,129,356.44,34.7,33.8,1.41,gild)
+    box(-48,129,357.85,30.6,30.6,1.3,stone)
+    frustum(-48,129,359.12,19.8,367,14,glaze,8)
+    cyl(-48,129,367,14.7,1.34,ochre,16)
+    cyl(-48,129,368.34,12.18,15.85,dark,16)
+    for j in range(16):
+        a=tau*j/16
+        x=-48+12.07*cos(a)
+        y=129+12.07*sin(a)
+        cyl(x,y,368.34,.86,15.85,stone,8)
+        cyl(x,y,382.25,1.21,2.2,gild,8)
+    cyl(-48,129,384.14,14,1.52,stone,16)
+    frustum(-48,129,385.66,14,394,8.2,glaze,16,2)
+    cyl(-48,129,394,9.1,1.41,gild,16)
+    frustum(-48,129,395.41,7.84,404,3.6,ochre,12)
+    cyl(-48,129,404,3.67,6,gild,12)
+    star(-48,129,411,17)
+
+    # 煤气厂宿舍的屋顶上建起天文馆，展厅上方悬着一颗带有黄铜轨道的老式行星仪。
+    part('市天文馆 · 丘顶街与电梯厅')
+    box(64,124,126,91,42,2.2,shade)
+    box(65,124,128.2,92,44,1,stone)
+    house(55,124,129.2,52,29,6,'#87A59A',2,4.31)
+    for i in range(6):
+        x=33+i*6.34
+        box(x,108,129.2,5.9,4,4.44,shade)
+        box(x,105.94,129.2,5.25,.13,3.3,dark)
+        box(x,105.2,132.82,6.36,2.61,.39,[glaze,oxide][i%2])
+    box(54,124,155.05,57,37,1,stone)
+    gallery(49,109.29,139,32,14.4,7)
+    sign('科学书店',48,105.62,133.41,17,3.76,glaze)
+    part('市天文馆 · 穹幕影院')
+    cyl(49,124,156,16.6,9.63,shade,24)
+    frustum(49,124,164,16.6,170,21,stone,24)
+    cyl(49,124,170,21.26,.94,ochre)
+    cyl(49,124,170.94,20.5,4.85,dark)
+    for j in range(24):
+        a=(j+.5)*tau/24
+        cyl(49+20.34*cos(a),124+20.34*sin(a),170.9,.36,5,stone,6)
+    cyl(49,124,175.8,21.4,1.69,glaze)
+    sign('市 天 文 馆',49,104.31,162.45,21,4.6,oxide)
+    for u in [-7,7]:
+        box(49+u,107.5,162.91,.47,6.2,3.45,iron)
+    cyl(49,124,177.49,10.5,2.6,ochre)
+    g.sphere((49,124,190),15.7,'#BC7946',36,24)
+    for j in range(9):
+        h=180+j*2.42
+        r=(15.7**2-(h-190)**2)**.5
+        rr=(15.7**2-(h+.97-190)**2)**.5
+        frustum(49,124,h,r+.1,h+.97,rr+.1,gild if j in [3,6] else stone,36)
+    def orbit(a,r):
+        return 49+r*cos(a)*.928,124+r*sin(a)*.96,190+r*cos(a)*.372-r*sin(a)*.17
+    for j in range(64):
+        a,b=tau*j/64,tau*(j+1)/64
+        for r,s,c in [(17.6,21.85,stone),(21.85,22.7,ochre),(23.4,24.28,gild)]:
+            g.extrude([orbit(a,r),orbit(a,s),orbit(b,s),orbit(b,r)],(0,0,-.48),c)
+        if j%8==0:
+            g.beam(orbit(a,14),orbit(a,24.1),.18,iron,6)
+    part('市天文馆 · 山顶测候所')
+    house(90,128,129.2,25,30,23,'#AD9889',1)
+    house(75,130,156,11,21,11,wall,0)
+    sign('气象台',85,112.17,185,5.8,20,glaze,stone,True)
+    box(85,112.83,185.4,4.8,1.12,19,shade)
+    for k in range(11):
+        z=158+4.7*k
+        cyl(98,114,z,5.66,.62,stone,12)
+        cyl(98,114,z+.62,5.29,1,wall,12)
+        cyl(98,114,z+1.62,5.17,3.08,glass[k%5],12)
+    cyl(90,128,210.83,13.4,1.2,shade,12)
+    cyl(90,128,212,10,30,wall,12)
+    for k in range(12):
+        a=tau*k/12
+        cyl(90+10*cos(a),128+10*sin(a),212,.66,31,stone,6)
+    frustum(90,128,240,10.3,249,20.8,wall,12,3)
+    cyl(90,128,249,20.6,1,glaze,12)
+    cyl(90,128,250,19.5,6.1,dark,12)
+    for k in range(24):
+        a=tau*k/24
+        cyl(90+19.3*cos(a),128+19.3*sin(a),250,.34,6.42,stone,6)
+    cyl(90,128,256.1,20.3,1.3,stone,12)
+    cyl(90,128,257.4,15,2.37,glaze,16)
+    g.sphere((90,128,259.3),(13.05,13.05,12.42),chalk,24,16)
+    g.beam((90,128,262),(78.21,113,273.65),2.82,shade,14)
+    g.beam((78.21,113,273.65),(77.66,112.3,274.2),3.21,iron,14)
+    g.beam((77.66,112.3,274.2),(77.47,112.1,274.4),2.47,glaze,14)

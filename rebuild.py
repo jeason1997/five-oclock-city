@@ -32,19 +32,24 @@ def screenshots():
         page = browser.new_page(viewport={'width': 1180, 'height': 750})
         page.goto((ROOT / '街区漫游.html').as_uri()+'?view=2')
         page.wait_for_selector('#mark')
-        for key, name in [('l', '地标'), ('b', '全桥'), ('6', '街巷'), ('4', '下城'), ('8', '子弟校'), ('1','上城')]:
-            if key=='6':
+        for key, name in [('l', '地标'), ('b', '全桥'), ('6', '街巷'), ('4', '下城'), ('8', '子弟校'), ('1','中街'),
+                          ('g','上城'), ('v','俯看中街'), ('3','天文馆'), ('4','机电设计院'),
+                          ('5','登云邨'), ('v','圆天井'), ('6','收讯台'), ('v','上街梯'),
+                          ('7','东山民航'), ('8','跳水馆'), ('v','跳台'), ('9','环翠邨'), ('v','楼顶街'), ('0','南岸客运'),
+                          ('v','江岸路'), ('3',None), ('v','仰望北岭')]:
+            if name=='街巷':
                 page.keyboard.press('h')
                 page.wait_for_timeout(2300)
             page.keyboard.press(key)
             page.wait_for_timeout(550)
-            page.screenshot(path=PREVIEW / (name + '.png'))
+            if name:
+                page.screenshot(path=PREVIEW / (name + '.png'))
         browser.close()
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--shots', action='store_true', help='额外导出全景、街巷和子弟学校等六张截图')
+    parser.add_argument('--shots', action='store_true', help='额外导出全景、上城、街巷等预览图')
     args = parser.parse_args()
     for path in (CACHE, PREVIEW):
         path.mkdir(exist_ok=True)

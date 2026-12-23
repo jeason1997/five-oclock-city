@@ -24,6 +24,10 @@ button[aria-pressed=true]{background:var(--gold);color:#252b2b;font-weight:600}
 svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .brand,.tools,#views,.stats{display:flex;align-items:center;gap:3px;padding:4px}
 .brand{gap:9px;padding:10px 13px;letter-spacing:1px;white-space:nowrap}
+.brand{padding:4px 5px 4px 12px;gap:5px}.brand b{padding-right:6px}
+.brand button{letter-spacing:.6px}
+@media(max-width:730px){header{flex-wrap:wrap}header .brand{padding:4px 5px 4px 9px}header .tools{margin-left:auto}}
+@media(max-width:570px){header{align-items:flex-start;flex-direction:column}header .tools{margin-left:0}header .tools button{padding:0 6px}header .tools .mode span{display:none}header .tools .mode svg{display:block}#help{max-height:calc(100% - 185px)}}
 .brand b{font-size:15px}.brand span{color:#d3d7d5;font-size:12px;border-left:1px solid var(--line);padding-left:10px}
 .brand svg{color:var(--gold);width:21px;height:21px}
 .line{height:17px;width:1px;background:var(--line);margin:0 3px}
@@ -71,7 +75,10 @@ dt{font-weight:600;color:#fff}dd{margin:0;color:#d0d6d5;text-align:right}
 <header>
   <div class="brand pane">
     <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 5v7l2.7 4.7"/></svg>
-    <b>五点钟</b><span>上城与下城</span>
+    <b>五点钟</b><i class="line"></i>
+    <button id="upper" title="上城与外围地标 G">上城</button>
+    <button id="street" title="中街与下城 G">街巷</button>
+    <button id="map" title="鸟瞰全城 M">全城</button>
   </div>
   <div class="tools pane">
     <button id="bridge" title="切换同一区域的另一个视角 V" hidden>看全桥</button>
@@ -102,6 +109,7 @@ dt{font-weight:600;color:#fff}dd{margin:0;color:#d0d6d5;text-align:right}
     <dt>Q E</dt><dd>下降、上升</dd>
     <dt>Shift</dt><dd>按住加速</dd>
     <dt>触屏</dt><dd>左摇杆移动，右侧升降</dd>
+    <dt>G / M</dt><dd>切换上城与街巷 / 全城</dd>
     <dt>1 – 9 / 0</dt><dd>切换 10 个地点</dd>
     <dt>V</dt><dd>切换同区的另一机位</dd>
     <dt>B</dt><dd>佛前桥全景 / 近景</dd>
@@ -135,6 +143,9 @@ window.addEventListener('error',e=>{
   const limit=(v,a,b)=>Math.min(b,Math.max(a,v));
   let marked=false;
   const places=[
+    ['星海大厦',-48,127,376],['市天文馆',49,124,199],['南岸客运',110,-166,114],
+    ['设计院',-125,-24,218],['收讯台',-135,68,248],['登云邨',-133,-96,161],
+    ['东山民航',137,53,275],['跳水馆',130,-35,189],['环翠邨',128,-102,151],
     ['机床厂',-72,57,40],['大世界游乐宫',78,1,50],['子弟学校',-60,-69,34],
     ['工人影院',-14,8,39],['佛前桥',47,-38,9],['屋顶泳池',65,54,31],
     ['邮电局',-12,49,77],['中山公园',-15,-69,22],['巴士总站',80,-75,16],
@@ -147,13 +158,13 @@ window.addEventListener('error',e=>{
     return {el,at,half:10+6*name.length};
   });
   function toggleMarks(){
-    if(view%10!==1)return;
+    if(!wide(view))return;
     marked=!marked;$('mark').setAttribute('aria-pressed',String(marked));request();
   }
   // 使用场景相同的竖直视场角，把标注落在各自的世界坐标上。
   function positionMarks(f){
     const panel=$('landmarks');
-    panel.hidden=!marked||view%10!==1;
+    panel.hidden=!marked||!wide(view);
     if(panel.hidden)return;
     const w=canvas.clientWidth,h=canvas.clientHeight,scale=h/(2*Math.tan(fov*Math.PI/360));
     const c=Math.cos(yaw),s=Math.sin(yaw),occupied=[];
@@ -220,20 +231,36 @@ window.addEventListener('error',e=>{
     $('orbit').setAttribute('aria-pressed',String(orbit));
     request();
   }
+  const wide=i=>[1,11,20,21].includes(i);
+  const alternate=i=>i%20<10?i+10:i-10;
+  const last=[0,20];
   function select(i){
     if(!VIEWS[i])return;
     release();view=i;
-    const tab=i%10,alt=(i+10)%20;
-    $('mark').hidden=tab!==1;
+    const upper=i>=20,tab=i%10,alt=alternate(i);
+    if(i!==1&&i!==11)last[Number(upper)]=i;
+    $('upper').setAttribute('aria-pressed',String(upper));
+    const aerial=i===1||i===11;
+    $('street').setAttribute('aria-pressed',String(!upper&&!aerial));
+    $('map').setAttribute('aria-pressed',String(aerial));
+    $('mark').hidden=!wide(i);
     $('bridge').hidden=!VIEWS[alt];
-    $('bridge').textContent=tab===2?(i===12?'看近景':'看全桥'):'看'+VIEWS[alt].name;
+    $('bridge').textContent=!upper&&tab===2?(i===12?'看近景':'看全桥'):'切换到'+VIEWS[alt].name;
     const preset=VIEWS[i];
     eye=[...preset.eye];focus=[...preset.target];fov=preset.fov;
-    if((tab===1||i===12)&&canvas.clientWidth<canvas.clientHeight*1.28){
-      fov=2*Math.atan(Math.tan(fov*Math.PI/360)*1.28*canvas.clientHeight/canvas.clientWidth)*180/Math.PI;
+    // 窄屏优先保留完整的城市轮廓，同时限制广角变形。
+    if(wide(i)||i===12){
+      const minAspect=(i===1||i===11) ? .83 : 1.12;
+      const factor=Math.max(1,minAspect*canvas.clientHeight/canvas.clientWidth);
+      fov=Math.min(105,2*Math.atan(Math.tan(fov*Math.PI/360)*factor)*180/Math.PI);
     }
     aim();
-    Array.from(nav.children).forEach((b,n)=>b.setAttribute('aria-pressed',String(tab===n)));
+    Array.from(nav.children).forEach((b,n)=>{
+      const label=VIEWS[(upper?20:0)+n].name;
+      b.querySelector('span').textContent=label;
+      b.title=b.ariaLabel=((n+1)%10)+' · '+label;
+      b.setAttribute('aria-pressed',String(tab===n));
+    });
     const b=nav.children[tab];
     nav.scrollLeft=b.offsetLeft-(nav.clientWidth-b.offsetWidth)/2;
     request();
@@ -257,9 +284,9 @@ window.addEventListener('error',e=>{
     previous=moving?now:0;
     if(moving){
       const fast=key('ShiftLeft')||key('ShiftRight')||Math.hypot(padX,padY)>.94;
-      const step=dt*(orbit?(fast?23:6.4):view%10===1?(fast?130:32):(fast?46:8.8))/Math.max(1,Math.hypot(dx,dy,dz));
+      const step=dt*(orbit?(fast?23:6.4):wide(view)?(fast?145:33):view>=20?(fast?85:16):(fast?46:8.8))/Math.max(1,Math.hypot(dx,dy,dz));
       if(orbit){
-        distance=limit(distance-step*dy,.65,800);
+        distance=limit(distance-step*dy,.65,1650);
         yaw-=dx*step*.10;pitch=limit(pitch-dz*step*.09,-1.563,1.563);
       }else{
         const dir=forward(),side=[Math.cos(yaw),-Math.sin(yaw),0];
@@ -291,11 +318,13 @@ window.addEventListener('error',e=>{
       const b=document.createElement('button');
       b.title=b.ariaLabel=((i+1)%10)+' · '+p.name;
       const n=document.createElement('b'),t=document.createElement('span');
-      n.textContent=(i+1)%10;t.textContent=p.name;b.append(n,t);b.onclick=()=>select(i);nav.append(b);
+      n.textContent=(i+1)%10;t.textContent=p.name;b.append(n,t);b.onclick=()=>select((view>=20?20:0)+i);nav.append(b);
     });
     $('fly').onclick=()=>mode(false);$('orbit').onclick=()=>mode(true);
     $('mark').onclick=toggleMarks;
-    $('bridge').onclick=()=>select((view+10)%20);
+    $('map').onclick=()=>select(1);
+    $('upper').onclick=()=>select(last[1]); $('street').onclick=()=>select(last[0]);
+    $('bridge').onclick=()=>select(alternate(view));
     $('reset').onclick=()=>select(view);$('full').onclick=full;
     $('guide').onclick=()=>help($('help').hidden);$('close').onclick=()=>help(false);
     $('hide').onclick=$('reveal').onclick=toggleUI;
@@ -344,10 +373,12 @@ window.addEventListener('error',e=>{
         if(!e.repeat){pressed.add(k);request()}return;
       }
       if(e.repeat)return;
-      if(/^(Digit|Numpad)[0-9]$/.test(k))select((Number(k.slice(-1))||10)-1);
+      if(/^(Digit|Numpad)[0-9]$/.test(k))select((view>=20?20:0)+(Number(k.slice(-1))||10)-1);
+      if(k==='KeyM')select(1);
+      if(k==='KeyG')select(last[view>=20?0:1]);
       if(k==='KeyL')toggleMarks();
       if(k==='KeyB')select(view===12?2:12);
-      if(k==='KeyV')select((view+10)%20);
+      if(k==='KeyV')select(alternate(view));
       if(k==='KeyR')select(view);
       if(k==='KeyF')full();
       if(k==='KeyH')toggleUI();
@@ -365,7 +396,7 @@ window.addEventListener('error',e=>{
     if(typeof paint!=='function')throw new Error('渲染初始化未完成');
     const query=new URLSearchParams(location.search).get('view');
     const chosen=query==='0'?9:Number(query)-1;
-    hud.hidden=false;controls();select(VIEWS[chosen]?chosen:0);
+    hud.hidden=false;controls();select(VIEWS[chosen]?chosen:20);
   }
   start().catch(error);
 })();

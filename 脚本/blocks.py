@@ -60,14 +60,17 @@ def build(g):
             for zz in (.4,2.2):g.cyl((xx,y,start+h+zz),1.2,.12,steel)
     def shop(name,x,y,z,width,depth,h,signed,col):
         group('09 沿街商业',name)
-        block(x,y,z,width,depth,h,col)
+        body=g.cur
+        g.shop_shell(name,x,y,z,width,depth,h,col)
         yy=y-depth/2
         for j in range(max(1,int(h/3.3))):
+            if j: g.group(*body)
             q=z+1.55+3.3*j
             b((x,yy-.07,q),(width-.4,.16,2.35),'#314349')
             for i in range(int(width/2)+1):
                 b((x-width/2+.25+(width-.5)*i/int(width/2),yy-.18,q),(.11,.15,2.5),ivory)
             b((x,yy-.18,q+.81),(width-.4,.09,.097),'#FAC17C*1.4')
+        g.group(*body)
         b((x,yy-.33,z+h-.48),(width+.16,.48,1.07),signed)
         b((x,yy-.52,z+h-1.08),(width+.35,1.12,.13),signed)
         t(name,(x,yy-.60,z+h-.49),min(.76,(width-1)/len(name)),cream)
@@ -139,7 +142,7 @@ def build(g):
     for j in [17,37]:
         bridge('医院后巷'+str(j),29,33,15,j,1.9,True)
     routes.front(g)
-    # 竹棚架、大线缆与信号塔，暂用杆件标记尺度
+    # 竹棚架与信号塔，暂用杆件标记尺度
     group('10 连廊与管线','棚架')
     for i in range(7):
         x=9+i*1.48
@@ -147,11 +150,6 @@ def build(g):
         if i%2==0 and i<6:
             for j in range(3):line((x,-18.7,11.7+j*6),(x+2.96,-18.7,17.7+j*6),.056,'#B28E61')
     for j in range(10):line((8.6,-18.65,12+2*j),(18.4,-18.65,12+2*j),.067,'#BF995F')
-    group('10 连廊与管线','外线')
-    for x0,y0,z0,x1,y1,z1 in [(-29,-16,14,10,-16,12),(-2.4,3,33,10,-15,25),(15,-3,31,44,3,37),(-56,-9,22,-36,-12,18)]:
-        for j in range(4):
-            def at(q):return (x0+(x1-x0)*q,y0+(y1-y0)*q-.23*j,z0+(z1-z0)*q-.22*j-(2.6+j*.2)*4*q*(1-q))
-            for i in range(14):line(at(i/14),at((i+1)/14),.04,'#262533',5)
     for x,y,z in [(4.8,17,79),(52,10,46)]:
         group('10 连廊与管线','信号塔 '+str(x))
         def node(j,k):
@@ -170,3 +168,8 @@ def build(g):
     g.offset=(0,0,0)
     streets.build(g,building,shop,blade)
     heights.build(g)
+
+    import west,east,north,south,terraces,lanes,utilities
+    for area in [west,north,east,south,terraces,lanes,utilities]:
+        g.offset=(0,0,0)
+        area.build(g)

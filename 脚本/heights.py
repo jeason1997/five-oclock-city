@@ -114,7 +114,7 @@ def build(g):
             for i in [-1,1]:
                 mass(x+i*w*.27,y,top,.38*w,d*.65,3.66,gray)
                 mass(x+i*w*.27,y,top+3.66,.4*w,d*.73,.42,brick)
-    def tower(name,x,y,w,d,z,top,j,front=0,q=1):
+    def tower(name,x,y,w,d,z,top,j,front=0,q=1,terrace=False):
         part('21 山城高层',name)
         h=top-z
         # 住宅、商铺和厂楼以横向大平台做转换，顶部重新分成窄楼。
@@ -129,14 +129,28 @@ def build(g):
         if j%3==1 and w>=19:
             for i,s in enumerate([-1,1]):
                 xx=x+w*.24*s
-                hh=top-(j%4+1)*3*i
+                hh=top-(.55 if terrace else (j%4+1)*3*i)
                 shaft(xx,y+.6*s,mid+5.3,w*.46,d-.9,hh,walls[(j+i+2)%8],(j+i+2)%5,q,front)
-                cap(xx,y,hh,w*.45,d-.95,j+i)
+                if not terrace:cap(xx,y,hh,w*.45,d-.95,j+i)
         else:
             wid=w*(.93 if j%2 else .84)
             xx=x+(w-wid)*(.41 if j%2 else -.42)
-            shaft(xx,y,mid+5.3,wid,d*.92,top,walls[(j+3)%8],(j+3)%5,q,front)
-            cap(xx,y,top,wid,d*.92,j)
+            shaft(xx,y,mid+5.3,wid,d*.92,top-(.6 if terrace else 0),walls[(j+3)%8],(j+3)%5,q,front)
+            if not terrace:cap(xx,y,top,wid,d*.92,j)
+        if terrace:
+            mass(x,y,top-.85,w+.58,d+.61,.85,limestone)
+            # 转换层两侧的电梯井，露出接上的上层街区。
+            if j%4!=2:
+                sx=-1 if x>70 else 1
+                side=1 if sx>0 else 3
+                cx=x+sx*(w*.5-.53)
+                cy=y+d*(.23 if j%2 else -.25)
+                col=[blue,brick,gray,pink][j%4]
+                mass(cx,cy,mid+1.01,3.55,5.6,top-mid-1.04,col)
+                for k in range(int((top-mid-4)/4.75)):
+                    panel(cx+sx*1.81,cy,mid+3+k*4.75,3.67,2.55,panes[k%6],side)
+                for s in (-1,1):
+                    mass(cx+sx*1.8,cy+s*2.46,mid+1.1,.52,.68,top-mid-1.14,plaster)
         return mid+1.06
     teal='#49756D'
     # 楼板下露出几何窗井、下层住宅、沿街阳台和错开的柱跨，不铺连续底板。
@@ -181,16 +195,6 @@ def build(g):
     ledge('百货大厦和车站',11.77,100,-94,-53.3,0)
     ledge('动力厂附属仓库',-100,-32,37,94,17.1)
     ledge('邮电局与车站台基',-31,100,36.15,94,17.1)
-    # 横断谷地的两条街分别在中街下方九层及六层，远端进客运楼。
-    def road(y,z,name,x0=-120,x1=117):
-        pts=[(x0+(x1-x0)*k/46,y+1.88*sin(k*.224),z+1.16*sin(k*.36)) for k in range(47)]
-        walk(g,name,pts,7.2,'road')
-        for x,yy,h in pts[3:-1:5]:
-            mass(x,yy,FLOOR,1.78,2.1,h-FLOOR-1.16,gray)
-            mass(x,yy,h-2.73,2.24,6.73,1.61,plaster)
-            for k in [-1,1]:line((x,yy,h-8),(x,yy+k*2.92,h-2.52),.49,plaster,6)
-    road(-40,-29,'江岸路 · 下行九层')
-    road(29,-18,'北岭路 · 巷底厂街',x1=125)
     def balcony(x,y,z,width,d):
         mass(x,y,z-.63,width,d,.67,limestone)
         for a in [-1,1]:
@@ -288,8 +292,13 @@ def build(g):
         (85,-167,21,27,62),(113,-165,31,28,38),(145,-153,20,45,77),
         (-150,-147,29,43,33),(-115,-159,27,26,55),(-62,-166,66,27,12),
         (-22,-164,14,24,29)]):
+        # 33 座旧楼合并为七处台地，南面另外三座托起客运楼。
+        deck=next((height for start,end,height in [
+            (0,3,96),(3,8,119),(8,11,130),(11,14,108),(14,18,144),(18,22,118),
+            (22,33,126),(41,44,64)] if start<=i<end),None)
+        if deck is not None:h=deck
         tower('上城 · %02d'%(i+1),x,y,w,d,FLOOR,h,i+13,2 if y<-150 else 1 if x<-100 else 3 if x>100 else 0,
-              2 if i in [4,5,7,13,15,17,24,26,33,34] else 1)
+              2 if i in [4,5,7,13,15,17,24,26,33,34] else 1,deck is not None)
     # 南站和工厂背面沿地块切口收边，上层仍可透过建筑看见不同标高的街景。
     for i,(x,y,w,d,h) in enumerate([(-3,-102,18,8,-9),(-22,-103,16,9,-30),
             (-52,-137,16,15,8),(9,-112,6,20,17),(101,-113,4,24,16),
@@ -346,7 +355,7 @@ def build(g):
         (81,-160,16,66,-162,16),(35,-161,38,32,-127,38),
         (55,-158,-16,44,-138,-16),(90,-161,29,117,-134,29),
         (-30,-126,33,-10,-117,33)]):
-        if i in [14,20,29]:continue
+        if i in [14,20,22,29]:continue
         count=max(1,int(((x2-x)**2+(y2-y)**2)**.5/7))
         pts=[(x+(x2-x)*j/count,y+(y2-y)*j/count,z+(z2-z)*j/count) for j in range(count+1)]
         walk(g,'上城廊桥 %02d'%(i+1),pts,3.48 if i%3==0 else 2.83,'glass' if i%3==1 else 'truss')
@@ -382,16 +391,6 @@ def build(g):
     for text,x,y,z,bg in [('电讯器材',1.55,36.25,104,teal),('第二招待所',-76,1,88,brick),('钟表修理',-31,-18.56,44,blue),('纺织厂',-54,79.62,94,brick),('工人夜大',-18,74,107,teal),('少年艺术团',-23,-64.77,53,brick),('天台浴室',37,.02,72,teal),('东风照相',92,5.1,75,blue)]:
         sign(text,x,y,z,3.4,3.54*len(text),bg,limestone,True)
         for dz in [-4,4]:mass(x,y+1.7,z+dz,.22,3.4,.24,iron)
-    # 高架梁下的挂线与成束跨街电缆，用真实悬链走向提示尺度。
-    part('22 架空生活街','立体配电网')
-    for x,y,z,a,b,h in [(-32,-13,41,-24,-59,38),(-19,-20,18,10,-17,21),(17,-8,14,28,-68,12),
-            (49,-9,17,72,-18,22),(-52,48,36,-30,-12,36),(-82,2,63,-31,-10,55),
-            (93,13,68,43,11,68),(-76,-109,27,-31,-122,32),(5,47,73,28,11,68),
-            (-75,6,45,-64,40,33),(29,-70,43,31,-112,36),(-29,-59,34,6,-73,45)]:
-        for i in range(3):
-            def pt(t):return (x+(a-x)*t+i*.21,y+(b-y)*t-i*.23,z+(h-z)*t-(4.5+i*.82)*4*t*(1-t))
-            for j in range(10):line(pt(j/10),pt((j+1)/10),.065,'#282835',5)
-
     # 面向南坡的外沿也有街道。两座货站之间架盘山公路，桥下分三级跌落到谷底。
     part('25 南外环','坡脚')
     mass(1,-202,FLOOR-3,338,33,3,'#67635B')
@@ -422,16 +421,6 @@ def build(g):
     sign('汽车修配厂',150,-206.4,-3,20,4.18,brick)
     sign('纺织品批发市场',-73,-196,-22,23,3.57,teal)
     sign('货运',-49,-195.36,-8.5,16,5.36,brick)
-    def slope(i):
-        t=i/63
-        return -144+288*t, -199-11*sin(pi*t)**.82, -8.3+5*sin(tau*t)-5*t
-    walk(g,'南坡 · 跨谷外环',[slope(i) for i in range(64)],8.1,'road')
-    for i in range(4,63,5):
-        x,y,z=slope(i)
-        mass(x,y,FLOOR,2.3,2.4,z-1.18-FLOOR,plaster)
-        for s in [-1,1]:
-            line((x,y,z-10),(x+5.9*s,y,z-1.48),.77,plaster,5)
-        mass(x,y,z-2.52,4.6,8.3,1.31,limestone)
     for x,y,w,h in [(-115,-209,38,-39),(-83,-209,21,-57),(-51,-210,33,-32),(-15,-210,36,-67),
                      (20,-211,22,-46),(52,-209,29,-62),(87,-206,35,-43),(123,-208,20,-32)]:
         part('25 南外环','坡底货仓 '+str(x))

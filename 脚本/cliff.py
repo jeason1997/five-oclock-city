@@ -31,12 +31,14 @@ def build(g):
                     b(x,y+side*d/2,z-1.12,w-.31,1.54,.25,wall)
                     b(x,y+side*(d/2+.68),z-.77,w-.34,.15,.42,teal)
     def shop(x,y,z,w,d,name,c,front=-1):
-        b(x,y,z+2,w,d,4,wall)
-        b(x,y,z+4,w+.26,d+.26,.24,slab)
+        body=g.cur
+        g.shop_shell(name,x,y,z,w,d,4,wall,front)
         f=y+front*d/2
         b(x,f,z+1.47,w-.32,.27,2.83,dark)
         for k in range(1,4):
             b(x+w*(k/4-.5),f,z+1.48,.09,.39,2.89,white)
+        g.group(*body)
+        b(x,y,z+4,w+.26,d+.26,.24,slab)
         b(x,f+front*.39,z+3.39,w+.26,.62,1.43,c)
         b(x,f+front*.65,z+2.68,w+.27,1.44,.15,c)
         b(x,f+front*.39,z+2.48,w*.69,.11,.1,lit)
@@ -216,8 +218,3 @@ def build(g):
         g.beam((x,-96.49,13.74),(x,-96.49,-45.6),.31,red)
         g.beam((x,-96.49,-45.6),(x,-99.73,-45.6),.31,red)
         g.beam((x,-96.49,13.74),(x,-94.22,13.74),.31,red)
-    for j in (0,1,2):
-        pts=[(65.25+12.82*i/12,-97.08-3*i/12,-10.01-j*.58-2.55*sin(i*pi/12)) for i in range(13)]
-        pts[0]=(64.14,-95.5,-10-j*.58)
-        pts[-1]=(78.15,-100,-13.5-j*.58)
-        for a,b0 in zip(pts,pts[1:]):g.beam(a,b0,.053,railcol,5)

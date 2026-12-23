@@ -151,11 +151,11 @@ async function setup(canvas) {
     gl.vertexAttribPointer(idx,num,type,norm,20,off);
   }
   const compact=matchMedia('(pointer: coarse)').matches;
-  const sun=unit([-.46,-.78,.685]);
-  const center=[0,0,21];
+  const sun=unit([-.27,-.846,.68]);
+  const center=[0,-32,161];
   const axes=basis(times(sun,-1));
-  // 深度轴包含外围高层的遮挡，投影面在核心区保留精度。
-  const extent=axes.map((v,i)=>dot(v.map(Math.abs),i===2?[175,155,151]:[132,113,109])+3);
+  // 深度轴包含外围高层的遮挡，投影面兼顾上层建筑和南外环。
+  const extent=axes.map((v,i)=>dot(v.map(Math.abs),[192,207,285])+3);
   const light=matrix(center,...axes.map((v,i)=>times(v,1/extent[i])),[0,0,0],0,1);
   const fb=gl.createFramebuffer();
   gl.bindFramebuffer(gl.FRAMEBUFFER,fb);
@@ -304,8 +304,8 @@ async function setup(canvas) {
     const [r,u]=basis(f);
     const y=Math.tan(fov*Math.PI/360), x=y*w/h;
     // 鸟瞰时让近裁面随距离外移，减少窗格与外墙重叠造成的闪烁。
-    const margin=Math.max(0,Math.abs(eye[0])-177,Math.abs(eye[1])-223,eye[2]-181,-eye[2]-110);
-    const near=.16+Math.min(14,margin*.24),far=Math.max(950,margin+770);
+    const margin=Math.max(0,Math.abs(eye[0])-177,Math.abs(eye[1])-223,eye[2]-446,-eye[2]-110);
+    const near=.16+Math.min(14,margin*.24),far=Math.max(1560,margin+990);
     const projection=matrix(eye,times(r,1/x),times(u,1/y),times(f,(far+near)/(far-near)),f,
                             -2*far*near/(far-near),0);
     allocate(w,h);
@@ -322,7 +322,22 @@ async function setup(canvas) {
     gl.useProgram(city.p);
     gl.uniformMatrix4fv(city.loc.camera,false,projection);
     gl.uniform3fv(city.loc.eye,eye);
-    gl.drawArrays(gl.TRIANGLES,0,count);
+    // 按每个建筑的包围盒筛选，连续可见对象合并为一次绘制。
+    const planes=[];
+    for(let i=0;i<3;i++)for(const sign of [-1,1]){
+      planes.push([0,4,8,12].map(j=>projection[j+3]+sign*projection[i+j]));
+    }
+    let cursor=0, begin=-1;
+    for(const a of BOUNDS){
+      let visible=true;
+      for(const [nx,ny,nz,d] of planes){
+        if(nx*a[nx>0?4:1]+ny*a[ny>0?5:2]+nz*a[nz>0?6:3]+d<0){visible=false;break}
+      }
+      if(visible&&begin<0)begin=cursor;
+      if(!visible&&begin>=0){gl.drawArrays(gl.TRIANGLES,begin,cursor-begin);begin=-1}
+      cursor+=a[0];
+    }
+    if(begin>=0)gl.drawArrays(gl.TRIANGLES,begin,cursor-begin);
     if(frame){
       gl.bindFramebuffer(gl.FRAMEBUFFER,null);
       gl.disable(gl.DEPTH_TEST);

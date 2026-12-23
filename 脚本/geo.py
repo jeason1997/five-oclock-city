@@ -11,7 +11,7 @@ def linear(c):
 class Geometry:
     def __init__(self):
         self.mats={}; self.parts={}; self.collections={}; self.offset=(0,0,0)
-        self.signs=[];self.roots={}; self.meshcount=0
+        self.stores={}; self.signs=[];self.roots={}; self.meshcount=0
         font=Path(os.environ.get('WINDIR','.'))/'Fonts'/'simhei.ttf'
         if not font.is_file(): font=Path(os.environ.get('WINDIR','.'))/'Fonts'/'msyh.ttc'
         self.font=bpy.data.fonts.load(str(font))
@@ -19,6 +19,18 @@ class Geometry:
         k=(cat,name)
         self.cur=k
         self.verts,self.faces,self.indices,self.matter,self.smooth=self.parts.setdefault(k,([],[],[],{},[]))
+    def shop_shell(self,name,x,y,z,w,d,h,c,side=-1):
+        # 首层净空保留。临街整片玻璃和门框可独立隐藏，上盖与招牌仍在原位置。
+        t=.19
+        opening=min(h-.22,2.78)
+        self.box((x,y,z+.045),(w,d,.09),c)
+        self.box((x,y,z+(h+opening)/2),(w,d,h-opening),c)
+        for s in [-1,1]:
+            self.box((x+s*(w-t)/2,y,z+opening/2),(t,d,opening),c)
+        self.box((x,y-side*(d-t)/2,z+opening/2),(w-2*t,t,opening),c)
+        self.group('30 可拆店面',f'橱窗 {len(self.stores)+1:02} · {name}')
+        self.stores[self.cur]=(w-2*t,d-t,opening-.09)
+        self.box((x,y+side*(d/2-.09),z+.18),(w-2*t,.14,.3),c)
     def mat(self,color):
         if color not in self.mats:
             c,_,power=color.partition('*')
@@ -106,6 +118,8 @@ class Geometry:
             me.transform(Matrix.Translation(-center))
             obj.location=center
             self.roots[(cat,title)]=obj
+            if (cat,title) in self.stores:
+                obj['店铺净宽深高（米）']=self.stores[(cat,title)]
             vv.clear();ff.clear();ids.clear()
         for k,label,pos,h,color,vertical,ang in self.signs:
             cr=bpy.data.curves.new(label,'FONT');cr.body='\n'.join(label) if vertical else label
