@@ -54,6 +54,26 @@ async function setup(canvas) {
       outColor=vec4(mix(vec3(.57,.765,.947),vec3(.095,.31,.647),t),0.);
     }
   `);
+  // 玻璃薄片有轻微天光反射。正面可看清屋内，侧看时反射随掠射角增强。
+  const panes=program(`
+    layout(location=0) in vec3 pos;
+    layout(location=1) in vec3 normal;
+    uniform mat4 camera;
+    out vec3 at,axis;
+    void main(){at=pos;axis=normal;gl_Position=camera*vec4(pos,1.);}
+  `,`
+    in vec3 at,axis;
+    uniform vec3 eye;
+    out vec4 outColor;
+    void main(){
+      vec3 v=normalize(eye-at),n=normalize(axis);
+      float facing=abs(dot(v,n));
+      vec3 refl=reflect(-v,n);
+      float sky=smoothstep(-.35,.65,refl.z);
+      vec3 c=mix(vec3(.19,.28,.29),vec3(.75,.86,.91),sky);
+      outColor=vec4(c,.082+.42*pow(max(1.-facing,0.),3.));
+    }
+  `);
   const city=program(`
     layout(location=0) in vec3 pos;
     layout(location=1) in vec3 normal;
@@ -71,6 +91,24 @@ async function setup(canvas) {
     in vec4 paint;
     uniform mat4 light;
     uniform vec3 eye, sun;
+    // 每盏室内灯用三个向量描述。按房间净空限制补光，避免照穿楼板或相邻墙。
+    uniform vec4 rooms[36];
+    uniform int litCount;
+    vec3 windowLight(vec3 p,vec3 n) {
+      vec3 sum=vec3(0.);
+      for(int i=0;i<litCount;i+=3) {
+        vec4 lo=rooms[i+1],hi=rooms[i+2];
+        if(any(lessThan(p,lo.xyz-.015))||any(greaterThan(p,hi.xyz+.015)))continue;
+        vec4 lamp=rooms[i];
+        vec3 off=lamp.xyz-p;
+        float d2=max(dot(off,off),.002);
+        float facing=max(dot(off,n)*inversesqrt(d2),0.);
+        float falloff=(.06+facing)*smoothstep(-.42,.68,off.z)/(.44+lo.w*lo.w+d2);
+        vec3 tint=lamp.w>0.?vec3(1.,.65,.32):vec3(.80,.95,1.);
+        sum+=tint*(falloff*abs(lamp.w)*.053);
+      }
+      return sum;
+    }
     uniform sampler2DShadow shadowMap;
     uniform vec2 texel;
     out vec4 outColor;
@@ -114,7 +152,12 @@ async function setup(canvas) {
       float fine=1.-smoothstep(.21,.85,length(fwidth(worldPos)));
       float patina=.245*mottling(worldPos*vec3(.33,.33,.19))
                   +.205*fine*mottling(worldPos*vec3(2.4,2.4,.57));
-      vec3 color=reflectance*((ambient+direct)*(1.+patina)+paint.a*7.96875);
+      // 近距离保留细颗粒，远处的窗面避免闪烁。
+      float detail=1.-smoothstep(.012,.094,length(fwidth(worldPos)));
+      if(detail>.001)patina+=detail*(.115*mottling(worldPos*13.)+.19*mottling(worldPos*52.));
+      vec3 local=vec3(0.);
+      if(litCount>0) local=windowLight(worldPos,n)*(1.-smoothstep(17.,22.,distance(eye,worldPos)));
+      vec3 color=reflectance*((ambient+direct+local)*(1.+patina)+paint.a*7.96875);
       // 保留乳白墙面受光时的色阶，避免高光整片截白。
       vec3 over=max(color-vec3(.66),vec3(0.));
       color=min(color,vec3(.66))+.34*over/(over+.34);
@@ -136,14 +179,26 @@ async function setup(canvas) {
     }
     const stream=new Blob(chunks).stream().pipeThrough(new DecompressionStream('gzip'));
     chunks.length=0;
-    const data=await new Response(stream).arrayBuffer();
-    if(!data.byteLength || data.byteLength%60) throw new Error('模型顶点数据不完整。');
+    // 边解压边写入顶点缓冲，手机无需额外保留整个解压后的城市副本。
+    const bytes=BOUNDS.reduce((s,a)=>s+a[0]*20,0);
+    if(!bytes || bytes%60) throw new Error('模型顶点数据不完整。');
     gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
-    gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);
+    gl.bufferData(gl.ARRAY_BUFFER,bytes,gl.STATIC_DRAW);
+    const reader=stream.getReader();
+    let offset=0;
+    for(;;){
+      const {value,done}=await reader.read();
+      if(done)break;
+      if(offset+value.byteLength>bytes)throw new Error('模型几何数据超出预计大小。');
+      gl.bufferSubData(gl.ARRAY_BUFFER,offset,value);
+      offset+=value.byteLength;
+    }
+    if(offset!==bytes)throw new Error('模型顶点数据不完整。');
     if(gl.getError()!==gl.NO_ERROR) throw new Error('显存不足，无法加载街区。');
-    return data.byteLength/20;
+    return bytes/20;
   }
   const count=await upload();
+  const glassCount=BOUNDS.reduce((n,b)=>n+(b[7]?b[0]:0),0);
   const vao=gl.createVertexArray();
   gl.bindVertexArray(vao);
   for(const [idx,num,type,norm,off] of [[0,3,gl.FLOAT,false,0],[1,3,gl.BYTE,true,12],[2,4,gl.UNSIGNED_BYTE,true,16]]){
@@ -182,7 +237,7 @@ async function setup(canvas) {
   gl.polygonOffset(1.15,2.);
   gl.useProgram(depth.p);
   gl.uniformMatrix4fv(depth.loc.light,false,light);
-  gl.drawArrays(gl.TRIANGLES,0,count);
+  gl.drawArrays(gl.TRIANGLES,0,count-glassCount);
   gl.disable(gl.POLYGON_OFFSET_FILL);
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);
   gl.deleteFramebuffer(fb); gl.deleteProgram(depth.p);
@@ -322,6 +377,20 @@ async function setup(canvas) {
     gl.useProgram(city.p);
     gl.uniformMatrix4fv(city.loc.camera,false,projection);
     gl.uniform3fv(city.loc.eye,eye);
+    // 从窗外接近时逐渐补入灯光，餐厅、住宅和商铺使用与 Blender 相同的灯位。
+    const nearest=[];
+    for(const lamp of LAMPS){
+      const d=Math.hypot(eye[0]-lamp[0],eye[1]-lamp[1],eye[2]-lamp[2]);
+      if(d<18)nearest.push([d,lamp]);
+    }
+    nearest.sort((a,b)=>a[0]-b[0]);
+    const roomData=[];
+    for(const [d,lamp] of nearest.slice(0,12)){
+      roomData.push(...lamp);
+      roomData[roomData.length-9]*=Math.min(1,(18-d)/6);
+    }
+    gl.uniform1i(city.loc.litCount,roomData.length/4);
+    if(roomData.length) gl.uniform4fv(city.loc['rooms[0]'],roomData);
     // 按每个建筑的包围盒筛选，连续可见对象合并为一次绘制。
     const planes=[];
     for(let i=0;i<3;i++)for(const sign of [-1,1]){
@@ -329,6 +398,7 @@ async function setup(canvas) {
     }
     let cursor=0, begin=-1;
     for(const a of BOUNDS){
+      if(a[7])break;
       let visible=true;
       for(const [nx,ny,nz,d] of planes){
         if(nx*a[nx>0?4:1]+ny*a[ny>0?5:2]+nz*a[nz>0?6:3]+d<0){visible=false;break}
@@ -338,6 +408,17 @@ async function setup(canvas) {
       cursor+=a[0];
     }
     if(begin>=0)gl.drawArrays(gl.TRIANGLES,begin,cursor-begin);
+    if(glassCount){
+      gl.useProgram(panes.p);
+      gl.uniformMatrix4fv(panes.loc.camera,false,projection);
+      gl.uniform3fv(panes.loc.eye,eye);
+      gl.depthMask(false);
+      gl.enable(gl.BLEND);
+      gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);
+      gl.drawArrays(gl.TRIANGLES,count-glassCount,glassCount);
+      gl.disable(gl.BLEND);
+      gl.depthMask(true);
+    }
     if(frame){
       gl.bindFramebuffer(gl.FRAMEBUFFER,null);
       gl.disable(gl.DEPTH_TEST);

@@ -1,6 +1,7 @@
 """北岭的星海大厦和市天文馆。统一基准面为原有屋顶，主楼顶标高 428 米。"""
 from math import sin, cos, pi, tau
 from random import Random
+from skyline import restaurant
 
 
 def build(g):
@@ -36,7 +37,7 @@ def build(g):
         for v in [z+.12,z+h-.19]:
             box(x,y-.35,v,w,.1,.08,fg)
         size = min(.82*w,.9*h/len(label)) if vert else min(.83*h,.90*w/len(label))
-        g.text(label,(x,y-.37,z+h/2),size,fg,vert)
+        g.text(label,(x,y-.39,z+h/2),size,fg,vert)
 
     def frustum(x,y,z,r,z2,r2,col,n=12,skip=0):
         # 折面截锥，也作为圆顶下方的悬挑牛腿。
@@ -99,21 +100,6 @@ def build(g):
         box(x,y,z+h-.28,w+1.04,d+1.04,.28,stone)
         return z+h
 
-    def star(x,y,z,r):
-        # 红星的十个切面独立受光，正反均可见，边沿为金色包边。
-        def points(k,depth):
-            return [(x+k*(.445 if i%2 else 1)*sin(i*pi/5),y+depth,z+k*(.445 if i%2 else 1)*cos(i*pi/5)) for i in range(10)]
-        front=points(r,-.064*r)
-        back=points(r,.064*r)
-        for i in range(10):
-            g.poly([front[i-1],front[i],back[i],back[i-1]],ochre)
-        for s in [-1,1]:
-            frame=points(r,s*.064*r)
-            edge=points(.893*r,s*.084*r)
-            for i in range(10):
-                g.poly([frame[i-1],frame[i],edge[i],edge[i-1]][::-s],gild)
-                g.poly([edge[i-1],edge[i],(x,y+s*.29*r,z)][::-s],['#B52A22*0.26','#ED4A26*0.35'][i%2])
-
     def gallery(x,y,z,w,h,n):
         # 一排带退口的拱窗，外层浅色石材拱圈，内层旧钢框。
         p=w/n
@@ -148,7 +134,10 @@ def build(g):
         box(x,104,129.2,7,6.5,4,shade)
         cyl(x,104,133.2,2.5,3.6,ochre,12)
         g.sphere((x,104,137.8),2.42,warm,16,8)
-    sign('北 岭 展 览 馆',-48,106.7,139.4,36,4.31)
+    # 牌框向外挑至檐口前，避免上半行嵌入二层楼板。
+    for i in [-1,0,1]:
+        box(-48+12*i,106.24,141.85,.72,2.96,.53,iron)
+    sign('北 岭 展 览 馆',-49,104.55,139.4,34,4.31)
     part('展览街 · 旧戏台与曲艺社')
     z=house(-115,129,129.2,27,25,14,'#A96C54',2)
     roof(-115,129,z,28.6,27,5.5,glaze)
@@ -207,7 +196,10 @@ def build(g):
     box(-48,107,193.6,43,14,1.3,stone)
     g.extrude([(-70,100.4,194.9),(-26,100.4,194.9),(-48,100.4,205)],(0,12,0),stone)
     g.extrude([(-67,100.26,195.67),(-29,100.26,195.67),(-48,100.26,204)],(0,.16,0),oxide)
-    star(-48,100.2,199.4,3.82)
+    # 三角山花内嵌海上日出浮雕，对应星海大厦的老招牌。
+    disk(-48,100.23,199.3,1.85,.26,gild,24)
+    for i in range(3):
+        box(-48,100,196.2+i*.51,22-3.3*i,.36,.34,stone)
     sign('星 海 大 厦',-48,100,189.13,33,4.02,oxide,gild)
     # 第二层地平面。四排撑肋组成开放架空街，厅体与周边小楼在高处交错。
     part('天街 · 托拱与廊市')
@@ -260,25 +252,13 @@ def build(g):
     for u,v in [(0,7.95),(3,-5.18)]:
         g.beam((-48,112.08,338.5),(-48+u,112.08,338.5+v),.49,chalk,6)
     disk(-48,112.12,338.5,1.08,.8,ochre)
-    part('星海大厦 · 琉璃顶与红星')
+    part('星海大厦 · 钟楼上座')
     box(-48,129,354.9,33,32,1.54,shade)
     box(-48,129,356.44,34.7,33.8,1.41,gild)
     box(-48,129,357.85,30.6,30.6,1.3,stone)
     frustum(-48,129,359.12,19.8,367,14,glaze,8)
     cyl(-48,129,367,14.7,1.34,ochre,16)
-    cyl(-48,129,368.34,12.18,15.85,dark,16)
-    for j in range(16):
-        a=tau*j/16
-        x=-48+12.07*cos(a)
-        y=129+12.07*sin(a)
-        cyl(x,y,368.34,.86,15.85,stone,8)
-        cyl(x,y,382.25,1.21,2.2,gild,8)
-    cyl(-48,129,384.14,14,1.52,stone,16)
-    frustum(-48,129,385.66,14,394,8.2,glaze,16,2)
-    cyl(-48,129,394,9.1,1.41,gild,16)
-    frustum(-48,129,395.41,7.84,404,3.6,ochre,12)
-    cyl(-48,129,404,3.67,6,gild,12)
-    star(-48,129,411,17)
+    restaurant(g,-48,129)
 
     # 煤气厂宿舍的屋顶上建起天文馆，展厅上方悬着一颗带有黄铜轨道的老式行星仪。
     part('市天文馆 · 丘顶街与电梯厅')

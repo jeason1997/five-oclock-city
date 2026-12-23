@@ -15,7 +15,9 @@ CERAMIC='#D6C8A2'
 def obstacles(g):
     # 所有旧几何均已变换到世界坐标，尚未分批写入 Blender。
     vv=[];ff=[]
-    for vertices,faces,*_ in g.parts.values():
+    for (cat,_),(vertices,faces,*_) in g.parts.items():
+        # 不把室内隔墙、柜台和落地橱窗当作输电支承面。
+        if cat in ('33 住宅内景','38 铺面内装','30 可拆店面'):continue
         base=len(vv)
         vv.extend(vertices)
         ff.extend(tuple(base+i for i in f) for f in faces)

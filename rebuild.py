@@ -1,4 +1,4 @@
-"""在项目内无窗口重建街区模型和离线页面。加 --shots 可生成文档截图。"""
+"""在项目内无窗口重建街区模型和离线页面。加 --shots 可生成文档截图，--check 复查室内和招牌。"""
 from pathlib import Path
 import argparse
 import os
@@ -36,12 +36,17 @@ def screenshots():
                           ('g','上城'), ('v','俯看中街'), ('3','天文馆'), ('4','机电设计院'),
                           ('5','登云邨'), ('v','圆天井'), ('6','收讯台'), ('v','上街梯'),
                           ('7','东山民航'), ('8','跳水馆'), ('v','跳台'), ('9','环翠邨'), ('v','楼顶街'), ('0','南岸客运'),
-                          ('v','江岸路'), ('3',None), ('v','仰望北岭')]:
+                          ('v','江岸路'), ('3',None), ('v','仰望北岭'), ('2',None), ('v','钟楼餐厅'),
+                          ('4',None), ('v','星光旱冰场'), ('b',None), ('b','佛前桥'),
+                          ('i','美都冰室'), ('v','冰室街口'), ('2','戏院门厅'), ('3','理发店'),
+                          ('4','西岸客厅'), ('v','西岸窗外'), ('5','邮工宿舍'), ('v','邮工窗外'),
+                          ('6','新华书店'), ('7','友谊百货'), ('8','电器行'), ('9','海燕冰室'),
+                          ('0','旋转餐厅'), ('v','餐厅外观')]:
             if name=='街巷':
                 page.keyboard.press('h')
                 page.wait_for_timeout(2300)
             page.keyboard.press(key)
-            page.wait_for_timeout(550)
+            page.evaluate('() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(true))))')
             if name:
                 page.screenshot(path=PREVIEW / (name + '.png'))
         browser.close()
@@ -49,6 +54,7 @@ def screenshots():
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--check', action='store_true', help='检查招牌遮挡和外部构件侵入室内的情况')
     parser.add_argument('--shots', action='store_true', help='额外导出全景、上城、街巷等预览图')
     args = parser.parse_args()
     for path in (CACHE, PREVIEW):
@@ -65,5 +71,9 @@ if __name__ == '__main__':
     subprocess.run([exe, '-b', '--factory-startup', '--disable-autoexec', '-t', '8',
                     '--python-exit-code', '4', '-P', '脚本/build.py'],
                    cwd=ROOT, env=env, check=True)
+    if args.check:
+        subprocess.run([exe, '-b', '--factory-startup', '--disable-autoexec', '-t', '6',
+                        '五点钟_街区布局.blend', '--python-exit-code', '5', '-P', '脚本/检查净空.py'],
+                       cwd=ROOT, env=env, check=True)
     if args.shots:
         screenshots()

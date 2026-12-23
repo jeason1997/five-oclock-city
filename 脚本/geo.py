@@ -11,7 +11,9 @@ def linear(c):
 class Geometry:
     def __init__(self):
         self.mats={}; self.parts={}; self.collections={}; self.offset=(0,0,0)
-        self.stores={}; self.signs=[];self.roots={}; self.meshcount=0
+        self.lamps=[]
+        self.panes=[]
+        self.stores={}; self.shop_info={}; self.signs=[];self.roots={}; self.meshcount=0
         font=Path(os.environ.get('WINDIR','.'))/'Fonts'/'simhei.ttf'
         if not font.is_file(): font=Path(os.environ.get('WINDIR','.'))/'Fonts'/'msyh.ttc'
         self.font=bpy.data.fonts.load(str(font))
@@ -20,7 +22,7 @@ class Geometry:
         self.cur=k
         self.verts,self.faces,self.indices,self.matter,self.smooth=self.parts.setdefault(k,([],[],[],{},[]))
     def shop_shell(self,name,x,y,z,w,d,h,c,side=-1):
-        # 首层净空保留。临街整片玻璃和门框可独立隐藏，上盖与招牌仍在原位置。
+        # 首层净空与临街框架分组，记录全局坐标给店铺内装。
         t=.19
         opening=min(h-.22,2.78)
         self.box((x,y,z+.045),(w,d,.09),c)
@@ -29,8 +31,22 @@ class Geometry:
             self.box((x+s*(w-t)/2,y,z+opening/2),(t,d,opening),c)
         self.box((x,y-side*(d-t)/2,z+opening/2),(w-2*t,t,opening),c)
         self.group('30 可拆店面',f'橱窗 {len(self.stores)+1:02} · {name}')
+        ox,oy,oz=self.offset
+        self.shop_info[self.cur]=(name,x+ox,y+oy,z+oz,w,d,h,c,side)
         self.stores[self.cur]=(w-2*t,d-t,opening-.09)
         self.box((x,y+side*(d/2-.09),z+.18),(w-2*t,.14,.3),c)
+    def glaze(self,points):
+        """单层老窗玻璃，单独收集，保证外墙和房间先于玻璃绘制。"""
+        self.panes.append([tuple(a+b for a,b in zip(p,self.offset)) for p in points])
+
+    def lamp(self,center,low,high,watts,warm=True,radius=.21):
+        """记录灯具位置和所属房间的净空，供离线渲染和网页共用。"""
+        def world(p):
+            return [round(float(v+s),4) for v,s in zip(p,self.offset)]
+        ends=list(zip(low,high))
+        self.lamps.append((world(center),world(map(min,ends)),world(map(max,ends)),
+                           watts,warm,radius,self.cur[1]))
+
     def mat(self,color):
         if color not in self.mats:
             c,_,power=color.partition('*')
@@ -104,6 +120,21 @@ class Geometry:
             self.collections[k]=c
         return self.collections[k]
     def emit(self):
+        if self.panes:
+            self.offset=(0,0,0)
+            self.group('40 透光玻璃','临街橱窗与住宅窗玻璃')
+            for pane in self.panes:
+                self.poly(pane,'#90B9C0')
+        fixtures=self.collection('39 室内照明')
+        for center,_,_,watts,warm,radius,title in self.lamps:
+            ld=bpy.data.lights.new('灯 · '+title,'AREA')
+            ld.energy=watts
+            ld.shape='DISK'
+            ld.size=radius*2
+            ld.color=(1,.695,.407) if warm else (.86,.965,1)
+            node=bpy.data.objects.new(ld.name,ld)
+            node.location=center
+            fixtures.objects.link(node)
         for (cat,title),(vv,ff,ids,mats,smooth) in self.parts.items():
             if not vv:continue
             me=bpy.data.meshes.new(title);me.from_pydata(vv,[],ff)
@@ -112,6 +143,16 @@ class Geometry:
             for f in smooth:me.polygons[f].use_smooth=True
             me.update()
             obj=bpy.data.objects.new(title,me);self.collection(cat).objects.link(obj)
+            if cat=='40 透光玻璃':
+                # 用独立薄玻璃材质，避免修改其他物件共享的同色色块。
+                material=me.materials[0].copy()
+                material.name='浅青透光玻璃'
+                material.diffuse_color=(*material.diffuse_color[:3],.095)
+                shader=material.node_tree.nodes.get('Principled BSDF')
+                shader.inputs['Alpha'].default_value=.095
+                shader.inputs['Roughness'].default_value=.16
+                me.materials[0]=material
+                obj.visible_shadow=False
             self.meshcount+=len(ff)
             center=sum((Vector(p) for p in obj.bound_box),Vector())/8
             from mathutils import Matrix

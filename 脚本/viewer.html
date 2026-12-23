@@ -26,8 +26,8 @@ svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:
 .brand{gap:9px;padding:10px 13px;letter-spacing:1px;white-space:nowrap}
 .brand{padding:4px 5px 4px 12px;gap:5px}.brand b{padding-right:6px}
 .brand button{letter-spacing:.6px}
-@media(max-width:730px){header{flex-wrap:wrap}header .brand{padding:4px 5px 4px 9px}header .tools{margin-left:auto}}
-@media(max-width:570px){header{align-items:flex-start;flex-direction:column}header .tools{margin-left:0}header .tools button{padding:0 6px}header .tools .mode span{display:none}header .tools .mode svg{display:block}#help{max-height:calc(100% - 185px)}}
+@media(max-width:820px){header{flex-wrap:wrap}header .brand{padding:4px 5px 4px 9px}header .tools{margin-left:auto}}
+@media(max-width:640px){header{align-items:flex-start;flex-direction:column}header .tools{margin-left:0}header .tools button{padding:0 6px}header .tools .mode span{display:none}header .tools .mode svg{display:block}#help{max-height:calc(100% - 185px)}}
 .brand b{font-size:15px}.brand span{color:#d3d7d5;font-size:12px;border-left:1px solid var(--line);padding-left:10px}
 .brand svg{color:var(--gold);width:21px;height:21px}
 .line{height:17px;width:1px;background:var(--line);margin:0 3px}
@@ -61,7 +61,7 @@ dt{font-weight:600;color:#fff}dd{margin:0;color:#d0d6d5;text-align:right}
 @media(max-width:540px){#mark span{display:none}}
 @media(max-width:1020px){.stats{display:none}#views{position:static;transform:none;max-width:calc(100% - 60px)}#guide span{display:none}}
 @media(max-width:800px){:root{--edge:10px}.brand{padding:9px}.brand span,.mode svg,#views button:not([aria-pressed=true]) span{display:none}#views button{min-width:32px;padding:0 7px}#views button[aria-pressed=true] span{max-width:8em;overflow:hidden;text-overflow:ellipsis}}
-@media(max-width:470px){.brand{gap:5px;padding:9px 7px}.brand b{font-size:13px}.tools button{padding:0 7px}.mode svg{display:block}.mode span{display:none}#views button[aria-pressed=true] span{max-width:calc(100vw - 325px)}.line{margin:0 1px}}
+@media(max-width:470px){.brand{gap:5px;padding:9px 7px}.brand b{font-size:13px}.tools button{padding:0 7px}.mode svg{display:block}.mode span{display:none}#views button[aria-pressed=true] span{max-width:max(80px,100vw - 325px)}.line{margin:0 1px}}
 @media(max-width:410px){.brand b{display:none}.tools button{padding:0 6px}#bridge{font-size:12px}}
 @media(max-width:370px){.brand b,#views button span{display:none}.brand{padding:8px}.tools button{padding:0 6px}#views button{min-width:28px}}
 @media(max-height:460px){#stick,#lift{bottom:calc(var(--bottom) + 52px)}}
@@ -78,6 +78,7 @@ dt{font-weight:600;color:#fff}dd{margin:0;color:#d0d6d5;text-align:right}
     <b>五点钟</b><i class="line"></i>
     <button id="upper" title="上城与外围地标 G">上城</button>
     <button id="street" title="中街与下城 G">街巷</button>
+    <button id="inside" title="店铺与住宅 I">室内</button>
     <button id="map" title="鸟瞰全城 M">全城</button>
   </div>
   <div class="tools pane">
@@ -109,6 +110,7 @@ dt{font-weight:600;color:#fff}dd{margin:0;color:#d0d6d5;text-align:right}
     <dt>Q E</dt><dd>下降、上升</dd>
     <dt>Shift</dt><dd>按住加速</dd>
     <dt>触屏</dt><dd>左摇杆移动，右侧升降</dd>
+    <dt>I</dt><dd>进入室内组，按 V 看另一侧</dd>
     <dt>G / M</dt><dd>切换上城与街巷 / 全城</dd>
     <dt>1 – 9 / 0</dt><dd>切换 10 个地点</dd>
     <dt>V</dt><dd>切换同区的另一机位</dd>
@@ -233,30 +235,31 @@ window.addEventListener('error',e=>{
   }
   const wide=i=>[1,11,20,21].includes(i);
   const alternate=i=>i%20<10?i+10:i-10;
-  const last=[0,20];
+  const last=[0,20,40],groupOf=i=>Math.floor(i/20);
   function select(i){
     if(!VIEWS[i])return;
     release();view=i;
-    const upper=i>=20,tab=i%10,alt=alternate(i);
-    if(i!==1&&i!==11)last[Number(upper)]=i;
-    $('upper').setAttribute('aria-pressed',String(upper));
+    const group=groupOf(i),tab=i%10,alt=alternate(i);
+    if(i!==1&&i!==11)last[group]=i;
+    $('upper').setAttribute('aria-pressed',String(group===1));
+    $('inside').setAttribute('aria-pressed',String(group===2));
     const aerial=i===1||i===11;
-    $('street').setAttribute('aria-pressed',String(!upper&&!aerial));
+    $('street').setAttribute('aria-pressed',String(group===0&&!aerial));
     $('map').setAttribute('aria-pressed',String(aerial));
     $('mark').hidden=!wide(i);
     $('bridge').hidden=!VIEWS[alt];
-    $('bridge').textContent=!upper&&tab===2?(i===12?'看近景':'看全桥'):'切换到'+VIEWS[alt].name;
+    $('bridge').textContent=group===0&&tab===2?(i===12?'看近景':'看全桥'):'切换到'+VIEWS[alt].name;
     const preset=VIEWS[i];
     eye=[...preset.eye];focus=[...preset.target];fov=preset.fov;
     // 窄屏优先保留完整的城市轮廓，同时限制广角变形。
-    if(wide(i)||i===12){
-      const minAspect=(i===1||i===11) ? .83 : 1.12;
+    if(wide(i)||i===12||group===2){
+      const minAspect=group===2 ? .78 : (i===1||i===11) ? .83 : 1.12;
       const factor=Math.max(1,minAspect*canvas.clientHeight/canvas.clientWidth);
-      fov=Math.min(105,2*Math.atan(Math.tan(fov*Math.PI/360)*factor)*180/Math.PI);
+      fov=Math.min(group===2?89:105,2*Math.atan(Math.tan(fov*Math.PI/360)*factor)*180/Math.PI);
     }
     aim();
     Array.from(nav.children).forEach((b,n)=>{
-      const label=VIEWS[(upper?20:0)+n].name;
+      const label=VIEWS[group===2&&n===tab?i:group*20+n].name;
       b.querySelector('span').textContent=label;
       b.title=b.ariaLabel=((n+1)%10)+' · '+label;
       b.setAttribute('aria-pressed',String(tab===n));
@@ -284,7 +287,7 @@ window.addEventListener('error',e=>{
     previous=moving?now:0;
     if(moving){
       const fast=key('ShiftLeft')||key('ShiftRight')||Math.hypot(padX,padY)>.94;
-      const step=dt*(orbit?(fast?23:6.4):wide(view)?(fast?145:33):view>=20?(fast?85:16):(fast?46:8.8))/Math.max(1,Math.hypot(dx,dy,dz));
+      const step=dt*(orbit?(fast?23:6.4):wide(view)?(fast?145:33):view>=40&&view!==59?(fast?5.4:1.65):view>=20?(fast?85:16):(fast?46:8.8))/Math.max(1,Math.hypot(dx,dy,dz));
       if(orbit){
         distance=limit(distance-step*dy,.65,1650);
         yaw-=dx*step*.10;pitch=limit(pitch-dz*step*.09,-1.563,1.563);
@@ -318,12 +321,13 @@ window.addEventListener('error',e=>{
       const b=document.createElement('button');
       b.title=b.ariaLabel=((i+1)%10)+' · '+p.name;
       const n=document.createElement('b'),t=document.createElement('span');
-      n.textContent=(i+1)%10;t.textContent=p.name;b.append(n,t);b.onclick=()=>select((view>=20?20:0)+i);nav.append(b);
+      n.textContent=(i+1)%10;t.textContent=p.name;b.append(n,t);b.onclick=()=>select(groupOf(view)*20+i);nav.append(b);
     });
     $('fly').onclick=()=>mode(false);$('orbit').onclick=()=>mode(true);
     $('mark').onclick=toggleMarks;
     $('map').onclick=()=>select(1);
     $('upper').onclick=()=>select(last[1]); $('street').onclick=()=>select(last[0]);
+    $('inside').onclick=()=>select(last[2]);
     $('bridge').onclick=()=>select(alternate(view));
     $('reset').onclick=()=>select(view);$('full').onclick=full;
     $('guide').onclick=()=>help($('help').hidden);$('close').onclick=()=>help(false);
@@ -373,8 +377,9 @@ window.addEventListener('error',e=>{
         if(!e.repeat){pressed.add(k);request()}return;
       }
       if(e.repeat)return;
-      if(/^(Digit|Numpad)[0-9]$/.test(k))select((view>=20?20:0)+(Number(k.slice(-1))||10)-1);
+      if(/^(Digit|Numpad)[0-9]$/.test(k))select(groupOf(view)*20+(Number(k.slice(-1))||10)-1);
       if(k==='KeyM')select(1);
+      if(k==='KeyI')select(last[2]);
       if(k==='KeyG')select(last[view>=20?0:1]);
       if(k==='KeyL')toggleMarks();
       if(k==='KeyB')select(view===12?2:12);

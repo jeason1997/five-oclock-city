@@ -53,6 +53,10 @@ def _skin(x, z):
     eye += orbit*(.43*_bell((z-_lash(x)-.47)/.57)
                   + .30*_bell((z-_lash(x)+.57)/.42)
                   + .53*_bell((z-_brow(x)+.12)/.65))
+    # 石像垂目。上睑略覆在下睑前方，两端逐渐收至眼角。
+    crease = sin(pi*max(0., min(1., (x-.99)/5.25)))
+    eye += crease*(.13*_bell((z-_lash(x)-.23)/.22)
+                   -.088*_bell((z-_lash(x))/.16))
     nose = 1.42*_bell(x/.98)*_bell((z-14.48)/3.57)
     nose += 1.60*_bell(x/.97)*_bell((z-12.21)/.97)
     nose += 1.12*_bell((x-1.14)/.59)*_bell((z-11.90)/.68)
@@ -112,7 +116,7 @@ def build(g):
                      for u in angles])
     grid(rows, '#AC9984', ends=True)
 
-    # 各层嵌在面部曲面上，目光以窄条分段蓝光模拟旧点阵屏。
+    # 眉、眼睑和唇线沿雕刻起伏贴合，用暗色石材表现刻痕。
     def inlay(side, x0, x1, curve, width, color, depth, steps=42, height_shift=0):
         def point(i,r):
             t = i/steps
@@ -126,23 +130,14 @@ def build(g):
     for side in (-1,1):
         inlay(side,.77,6.23,_brow,lambda t:.04+.46*sin(t*pi)**.74*(1.24-.50*t),
               '#504440',.052)
-        inlay(side,.99,6.24,_lash,lambda t:.04+.83*sin(t*pi)**.47,'#423637',.048)
-        inlay(side,1.08,6.11,_lash,lambda t:.012+.15*sin(t*pi),
-              '#837565',.042,height_shift=.50)
+        inlay(side,.99,6.24,_lash,lambda t:.016+.20*sin(t*pi)**.72,'#51413A',.055)
+        inlay(side,1.18,6.11,_lash,lambda t:.012+.084*sin(t*pi),
+              '#8C7969',.042,height_shift=.63)
         inlay(side,.32,1.35,lambda x:11.50+.16*sin(pi*(x-.32)/1.03),
               lambda t:.014+.18*sin(t*pi),'#704D42',.071,steps=18)
         inlay(side,0,2.18,_lip,lambda t:.012+.087*(1-t*t),'#704439',.08)
         inlay(side,0,2.10,_lip,lambda t:.018+.20*(1-t*t),'#926F5B',.06,height_shift=.22)
         inlay(side,0,1.72,_lip,lambda t:.02+.20*(1-t*t),'#916F58',.07,height_shift=-.29)
-    g.group('02 佛像','蓝光眼睑')
-    palette = ['#0C39FF*2.3','#1046FF*2.4','#096BFF*2.4','#15B6FF*2.5','#05D9FF*2.9']
-    for side in (-1,1):
-        n = 24
-        for i in range(n):
-            x0,x1 = 1.28+4.46*i/n,1.28+4.46*(i+.985)/n
-            index = min(4,int(1.6+1.28*cos(1.8*pi*(i/n-.29))+.9*sin(i*4.1)+.5*cos(i*2.1)))
-            inlay(side,x0,x1,_lash,lambda t:.16+.47*sin(pi*(i+t)/n)**.54,
-                  palette[max(index,0)],.095,steps=3)
 
     g.group('02 佛像','耳轮与长耳垂')
     for side in (-1,1):

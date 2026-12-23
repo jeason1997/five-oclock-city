@@ -89,7 +89,7 @@ def build(g):
     house(119,78,123,17,24,8,mint,0)
     house(158,48,123,14,52,12,jade,1)
     for x,s,c in [(113,'机票代售',red),(125,'东山饭店',teal),(137,'民航班车',rust),(149,'行李寄存',teal)]:
-        pavilion(x,19,123,10.9,s,c)
+        pavilion(116.4 if x==113 else x,19,123,6.1 if x==113 else 10.9,s,c)
     name('民航 · 飞行员宿舍与食堂')
     slab(139,58,158.93,38,70,2,teal,2)
     house(138,31,160.93,27,17,29,mint,0,3.24)
@@ -109,7 +109,7 @@ def build(g):
     for x in (123,152):
         for y in (24,36.8,71,88.7):b(x,y,159,2.93,2.3,96.2,shell)
     sign('东山民航',121.25,30.7,218,11,35,teal,True)
-    sign('航空运输',138,22.08,225,19,5.8,red)
+    sign('航空运输',138,21.24,225,19,5.8,red)
     for j in range(6):
         x=128+j*4.7
         b(x,21.73,171,.88,1.83,47.51,stone)
@@ -171,7 +171,7 @@ def build(g):
             x=117+6.4*i
             line((x,-35+s*17,153),(x,-35+s*23,168),1.35,stone)
     for j,txt in enumerate(['体育用品','大众冰室','国营理发','水上乐园']):
-        pavilion(113+j*12,-60.5,148,11.36,txt,[teal,red,rust,jade][j])
+        pavilion(148.7 if j==3 else 113+j*12,-60.5,148,9.25 if j==3 else 11.36,txt,[teal,red,rust,jade][j])
     name('东山跳水馆 · 里圈看台')
     x,y=130,-34
     def pt(t,a,b,z):return (x+a*cos(t),y+b*sin(t),z)
@@ -293,8 +293,8 @@ def build(g):
     name('环翠邨 · 临街竖招')
     for x,k,t in [(131,136,'百貨'),(142,131,'髮廊'),(152,127,'茶市')]:
         for hh in [-3.7,3.7]:line((x,-124,k+hh),(x,-132,k+hh),.13,iron)
-        sign(t,x,-130.7,k,4.9,10.6,red if x==131 else teal,True,light)
-        g.text(t,(x+.31,-130.7,k),3.64,gold,True,pi/2)
+        sign(t,x,-132.13,k,4.9,10.6,red if x==131 else teal,True,light)
+        g.text(t,(x+.31,-132.13,k),3.64,gold,True,pi/2)
     name('环翠邨 · 空中里巷')
     for y in [-92,-110]:
         b(136.51,y,139.5,.66,.66,28.44,stone)
@@ -305,7 +305,7 @@ def build(g):
         b(144.1,-100.5,z-.34,2.7,18,.34,sand)
         rail(g,(142.82,-93,z),(142.82,-109,z))
     for x,y,c in [(130,-88,red),(133,-98,teal),(122,-107,jade)]:
-        pavilion(x,y,139.5,7.4,'旧书' if x==130 else '甜品' if x==133 else '棋牌',c)
+        pavilion(131.1 if x==130 else x,y,139.5,6.2 if x==130 else 7.4,'旧书' if x==130 else '甜品' if x==133 else '棋牌',c)
     name('环翠邨 · 通花塔')
     # 巨幅老式花格砖镂空屏风给塔顶双层机房遮阳。
     b(154,-101,209,12,14,7.72,stone)
